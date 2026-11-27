@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments
+- overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
 
 ## [4.5.1] - 2026-11-04
 

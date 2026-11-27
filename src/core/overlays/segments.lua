@@ -13,6 +13,10 @@ local function isPositiveNumber(value)
     return type(value) == "number" and value > 0
 end
 
+local function isFiniteNumber(value)
+    return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
 local function isIdentifier(value)
     return type(value) == "string" and value:match("^[%a_][%w_]*$") ~= nil
 end
@@ -41,10 +45,14 @@ local function normalizeSegment(segment, index, widthRequired)
         if segment.suffix ~= nil and type(segment.suffix) ~= "string" then
             return nil, "suffix must be a string"
         end
+        if segment.offset ~= nil and not isFiniteNumber(segment.offset) then
+            return nil, "offset must be a finite number"
+        end
         return {
             text = "{!Icons." .. segment.icon .. "}" .. (segment.suffix or ""),
             width = segment.width,
             scale = segment.scale,
+            offset = segment.offset,
         }
     end
     if type(segment.text) ~= "string" and type(segment.text) ~= "number" then

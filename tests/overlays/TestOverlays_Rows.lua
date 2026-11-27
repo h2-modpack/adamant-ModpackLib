@@ -135,6 +135,34 @@ function TestOverlays_Rows:testScaleChangeRecreatesOnlyThatSegment()
     lu.assertTrue(self:shown(1, 3))
 end
 
+function TestOverlays_Rows:testOffsetShiftsOnlyThatSegmentsBox()
+    self:activateRows({ componentName = "Guide", maxRows = 1, segmentGap = 4 })
+    self:project({ { segments = { { text = "Take" }, icon("Boon", 24, { offset = 3 }), icon("Gold", 30, { offset = -2 }) } } })
+    lu.assertEquals(self:data(1, 3).RightOffset, 10 + 2)
+    lu.assertEquals(self:data(1, 2).RightOffset, 44 - 3)
+    lu.assertEquals(self:data(1, 1).RightOffset, 72)
+    local textId, boonId, goldId = self:component(1, 1).Id, self:component(1, 2).Id, self:component(1, 3).Id
+    self.created = {}
+
+    self:project({ { segments = { { text = "Take" }, icon("Boon", 24, { offset = 5 }), icon("Gold", 30, { offset = -2 }) } } })
+
+    lu.assertEquals(self.destroyed, { boonId })
+    lu.assertEquals(#self.created, 1)
+    lu.assertEquals(self:data(1, 2).RightOffset, 44 - 5)
+    lu.assertEquals(self:component(1, 1).Id, textId)
+    lu.assertEquals(self:component(1, 3).Id, goldId)
+    lu.assertEquals(self.texts[self:component(1, 2).Id], "{!Icons.Boon}")
+    lu.assertTrue(self:shown(1, 2))
+end
+
+function TestOverlays_Rows:testCenteredOffsetShiftsOnlyThatSegment()
+    self:activateRows({ componentName = "Guide", region = "centerLowerStack", maxRows = 1, segmentGap = 4 })
+    self:project({ { segments = { { text = "Take", width = 40 }, icon("Boon", 20, { offset = -6 }) } } })
+
+    lu.assertEquals(self:data(1, 1).X, 960 - 32 + 20)
+    lu.assertEquals(self:data(1, 2).X, 960 - 32 + 40 + 4 + 10 - 6)
+end
+
 function TestOverlays_Rows:testTextOnlyChangeModifiesTheTextBox()
     self:activateRows({ componentName = "Guide", maxRows = 1, segmentGap = 4 })
     self:project({ { segments = { { text = "Choose #2" }, icon("Boon", 24) } } })
@@ -272,6 +300,9 @@ function TestOverlays_Rows:testInvalidRowsWarnAndRenderBlank()
         { segments = { { text = "Take", icon = "Boon" } } },
         { segments = { icon("Boon", 24, { scale = 0 }) } },
         { segments = { icon("Boon", 24, { suffix = 2 }) } },
+        { segments = { icon("Boon", 24, { offset = "3" }) } },
+        { segments = { icon("Boon", 24, { offset = 0 / 0 }) } },
+        { segments = { icon("Boon", 24, { offset = math.huge }) } },
         { segments = { { text = "Take", width = -1 } } },
         { segments = { {} } },
         { segments = { "Take" } },
@@ -287,6 +318,7 @@ function TestOverlays_Rows:testInvalidRowsWarnAndRenderBlank()
     end
     lu.assertStrContains(warnings[1], "row #1 segment #2 icon must be an identifier")
     lu.assertStrContains(warnings[2], "width is required after the first segment")
+    lu.assertStrContains(warnings[6], "row #1 segment #1 offset must be a finite number")
 
     self:project("rows")
     lu.assertStrContains(warnings[#warnings], "rows must be an array")

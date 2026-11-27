@@ -973,11 +973,14 @@ justification).
 
 Each row is `{ segments = { ... } }` in reading order (left to right). A segment is
 either text, `{ text = "...", width = px }`, or an icon,
-`{ icon = "<Icons name>", scale = n, width = px, suffix = "..." }`. An icon
+`{ icon = "<Icons name>", scale = n, width = px, suffix = "...", offset = px }`. An icon
 segment draws `{!Icons.<icon>}` followed by its optional `suffix` in one text
 box created with `TextSymbolScale = scale`; `icon` must be an identifier
 registered on the game's `Icons` table, and the drawn size is the icon frame
-size times `scale`.
+size times `scale`. The frame includes any transparent padding, so the visible
+art can sit off its slot: `offset` (screen px, default 0, may be negative)
+shifts only that segment's text box horizontally, positive to the right,
+without moving other segments or changing the row's total width.
 
 Placement: in right-anchored regions the last segment sits at the region edge
 and each earlier segment sits to the left of the widths after it plus
@@ -987,10 +990,10 @@ a `width` and the row's total width is centered. Lib does not measure text, so a
 `width` is the slot the segment occupies.
 
 Each segment has its own HUD text box. A text change updates the box in place; a
-changed position or `scale` recreates only that segment's box. Segments a row no
+changed position, `offset` or `scale` recreates only that segment's box. Segments a row no
 longer has, and rows beyond the projected ones, are hidden. Rows beyond
 `maxRows` are ignored. An invalid row (bad segment, missing width, non-identifier
-icon) warns with `overlays.invalid_rows` and renders blank; the other rows still
+icon, non-finite `offset`) warns with `overlays.invalid_rows` and renders blank; the other rows still
 render.
 
 ### Projection Events

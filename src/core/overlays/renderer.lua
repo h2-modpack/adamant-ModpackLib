@@ -482,7 +482,7 @@ end
 
 --- Registers one segment row in a managed region: one text component per segment, pooled and
 --- grown on demand. `opts.segments()` returns the row's normalized segments in reading order
---- (`{ text, width?, scale? }`); right-anchored rows end at the edge, centered rows center
+--- (`{ text, width?, scale?, offset? }`); right-anchored rows end at the edge, centered rows center
 --- their total width.
 local function createSegmentRow(opts)
     local region = opts.region or "middleRightStack"
@@ -513,6 +513,15 @@ local function createSegmentRow(opts)
             textArgs[key] = value
         end
         textArgs.TextSymbolScale = segment.scale
+        local offset = segment.offset
+        if offset and offset ~= 0 then
+            -- Moves only this segment's box; the row's slots stay where the widths put them.
+            if segmentLayout.RightOffset ~= nil then
+                segmentLayout.RightOffset = segmentLayout.RightOffset - offset
+            else
+                segmentLayout.X = (segmentLayout.X or 0) + offset
+            end
+        end
         segmentHandle(index).setLayout(segmentLayout, textArgs, true)
     end
 

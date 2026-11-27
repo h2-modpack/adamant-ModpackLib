@@ -1039,6 +1039,8 @@ local lib = {}
 ---@field scale? number `TextSymbolScale` the icon's text box is created with.
 ---@field width? number Reserved width; required except on the first segment of a right-anchored row.
 ---@field suffix? string Text drawn after the icon in the same text box.
+---@field offset? number Screen px that shift only this segment's text box (positive = right, may be negative)
+--- without moving other segments or changing the row's width; corrects for transparent frame padding. Default 0.
 
 ---@class AdamantModpackLib.RetainedSegmentRow
 ---@field segments (AdamantModpackLib.RetainedTextSegment|AdamantModpackLib.RetainedIconSegment)[] Reading order.
