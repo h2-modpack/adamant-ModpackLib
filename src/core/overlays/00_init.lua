@@ -55,6 +55,10 @@ local declarations = import('core/overlays/declarations.lua', nil, {
 
 local retained = import('core/overlays/retained.lua', nil, {
     state = overlayRegistry.retained,
+    segments = import('core/overlays/segments.lua', nil, {
+        logging = deps.logging,
+        regions = layout.REGIONS,
+    }),
     renderer = renderer,
     declarations = declarations,
     order = overlayOrder,

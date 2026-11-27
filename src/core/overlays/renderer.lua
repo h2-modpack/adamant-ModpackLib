@@ -346,18 +346,26 @@ local function createTextElement(opts)
             end
             updateVisibility(current)
         end,
-        setLayout = function(layout, textArgs)
+        -- Merges `textArgs` into the element's args, or replaces them when `replaceTextArgs`.
+        -- A changed position or text args recreates the component.
+        setLayout = function(layout, textArgs, replaceTextArgs)
             local current = rendererState.textElements[id]
             if not current then return end
-            local nextSignature = hudComponents.layoutSignature(layout)
+            local nextTextArgs = current.textArgs
+            if replaceTextArgs == true then
+                nextTextArgs = values.deepCopy(textArgs or {})
+            else
+                for key, value in pairs(textArgs or {}) do
+                    nextTextArgs[key] = value
+                end
+            end
+            local nextSignature = hudComponents.layoutSignature(layout, nextTextArgs)
             if current.layoutSignature ~= nextSignature or current.componentLayoutSignature ~= nextSignature then
                 hudComponents.discard(current)
             end
             current.layout = layout
+            current.textArgs = nextTextArgs
             current.layoutSignature = nextSignature
-            for key, value in pairs(textArgs or {}) do
-                current.textArgs[key] = value
-            end
             hudComponents.ensureData(current)
         end,
         unregister = function()
@@ -468,7 +476,113 @@ local function createStackRow(opts)
     }
 end
 
+local function segmentComponentName(baseName, index)
+    return hudComponents.sanitizeName(baseName .. "." .. tostring(index))
+end
+
+--- Registers one segment row in a managed region: one text component per segment, pooled and
+--- grown on demand. `opts.segments()` returns the row's normalized segments in reading order
+--- (`{ text, width?, scale? }`); right-anchored rows end at the edge, centered rows center
+--- their total width.
+local function createSegmentRow(opts)
+    local region = opts.region or "middleRightStack"
+    local componentBase = opts.componentName or opts.id
+    local segmentGap = tonumber(opts.segmentGap) or 6
+    local baseTextArgs = sanitizeStackRowTextArgs(opts.textArgs)
+    local readSegments = opts.segments
+    local handles = {}
+    local placedCount = 0
+
+    local function segmentHandle(index)
+        if not handles[index] then
+            handles[index] = createTextElement({
+                id = stackRowElementId(region, opts.id .. ":segment:" .. tostring(index)),
+                componentName = segmentComponentName(componentBase, index),
+                textArgs = values.deepCopy(baseTextArgs),
+                text = "",
+                hudVisibility = opts.hudVisibility,
+                region = region,
+            })
+        end
+        return handles[index]
+    end
+
+    local function placeSegment(index, segment, segmentLayout, placementTextArgs)
+        local textArgs = values.deepCopy(baseTextArgs)
+        for key, value in pairs(placementTextArgs or {}) do
+            textArgs[key] = value
+        end
+        textArgs.TextSymbolScale = segment.scale
+        segmentHandle(index).setLayout(segmentLayout, textArgs, true)
+    end
+
+    local entry = {
+        id = opts.id,
+        region = region,
+        order = tonumber(opts.order) or overlayOrder.module,
+        visible = opts.visible,
+        setLayout = function(rowLayout, rowTextArgs)
+            local segments = readSegments()
+            if rowLayout.Anchor == "center" then
+                local columns = {}
+                for index, segment in ipairs(segments) do
+                    columns[index] = { minWidth = segment.width or 0, index = index, segment = segment }
+                end
+                overlayLayout.placeCenteredColumns(rowLayout, rowTextArgs, columns, segmentGap,
+                    function(column, segmentLayout, textArgs)
+                        placeSegment(column.index, column.segment, segmentLayout, textArgs)
+                    end)
+            else
+                local trailingWidth = 0
+                for index = #segments, 1, -1 do
+                    local column = { minWidth = segments[index].width or 0 }
+                    local segmentLayout, textArgs = overlayLayout.rightColumnLayout(rowLayout, rowTextArgs, column,
+                        trailingWidth)
+                    placeSegment(index, segments[index], segmentLayout, textArgs)
+                    trailingWidth = trailingWidth + column.minWidth + segmentGap
+                end
+            end
+            for index = #segments + 1, #handles do
+                handles[index].setVisible(false)
+            end
+            placedCount = #segments
+        end,
+        setVisible = function(visible)
+            for index, handle in ipairs(handles) do
+                handle.setVisible(visible == true and index <= placedCount)
+            end
+        end,
+        refreshText = function(visible)
+            if not visible then return end
+            local segments = readSegments()
+            for index = 1, placedCount do
+                local segment = segments[index]
+                handles[index].setText(segment and segment.text or "")
+            end
+        end,
+    }
+
+    local key = region .. "\0" .. opts.id
+    rendererState.stackRows[key] = entry
+    refreshStackRowEntry(entry)
+
+    return {
+        __stackRowEntry = entry,
+        refreshOwned = function()
+            refreshOwnedStackRowEntry(entry)
+        end,
+        unregister = function()
+            rendererState.stackRows[key] = nil
+            for _, handle in ipairs(handles) do
+                handle.unregister()
+            end
+            refreshStackRows(region)
+        end,
+    }
+end
+
 return {
+    createSegmentRow = createSegmentRow,
     refreshTextElements = refreshTextElements,
     refreshStackRows = refreshStackRows,
     refreshAll = refreshAll,

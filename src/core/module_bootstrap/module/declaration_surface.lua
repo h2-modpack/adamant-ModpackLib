@@ -373,6 +373,10 @@ function declarationSurface.attach(module, declarations, lifecycle)
             lifecycle.requireOpen("module.overlays.createTable")
             return overlayDeclarations.declareTable(declarations.overlayDeclarations, "module.overlays.createTable", ...)
         end,
+        createRows = function(...)
+            lifecycle.requireOpen("module.overlays.createRows")
+            return overlayDeclarations.declareRows(declarations.overlayDeclarations, "module.overlays.createRows", ...)
+        end,
         onCommit = function(...)
             lifecycle.requireOpen("module.overlays.onCommit")
             return overlayDeclarations.declareCommit(declarations.overlayDeclarations, "module.overlays.onCommit", ...)

@@ -107,7 +107,7 @@ local function unregisterElement(slot)
         slot.handle = nil
         return
     end
-    if slot.kind == "table" and slot.handles then
+    if (slot.kind == "table" or slot.kind == "rows") and slot.handles then
         for _, handle in ipairs(slot.handles) do
             handle.unregister()
         end
@@ -227,6 +227,40 @@ local function createTableSlot(registry, name, spec, existingRows, existingRowIn
     return slot
 end
 
+local NO_SEGMENTS = {}
+
+-- `slot.rows` holds each row's normalized segments (see core/overlays/segments.lua).
+local function createRowsSlot(registry, name, spec, existingRows)
+    local slot = {
+        kind = "rows",
+        name = name,
+        refreshPass = registry.refreshPass,
+        spec = spec,
+        rows = existingRows or {},
+        handles = {},
+    }
+
+    for rowIndex = 1, tonumber(spec.maxRows) do
+        slot.handles[rowIndex] = renderer.createSegmentRow({
+            id = retainedRowId(registry, name, rowIndex),
+            componentName = spec.componentName and (spec.componentName .. "_" .. tostring(rowIndex)) or nil,
+            region = spec.region,
+            order = (tonumber(spec.order) or overlayOrder.module) + rowIndex - 1,
+            segmentGap = spec.segmentGap,
+            hudVisibility = spec.hudVisibility,
+            textArgs = spec.textArgs,
+            visible = function()
+                return isRegistryVisible(registry, spec.visible) and slot.rows[rowIndex] ~= nil
+            end,
+            segments = function()
+                return slot.rows[rowIndex] or NO_SEGMENTS
+            end,
+        })
+    end
+
+    return slot
+end
+
 local function snapshotSlot(slot)
     if slot.kind == "line" then
         return {
@@ -236,6 +270,15 @@ local function snapshotSlot(slot)
             spec = slot.spec,
             values = slot.values,
             isStamp = slot.isStamp,
+        }
+    end
+    if slot.kind == "rows" then
+        return {
+            kind = slot.kind,
+            name = slot.name,
+            refreshPass = slot.refreshPass,
+            spec = slot.spec,
+            rows = slot.rows,
         }
     end
     return {
@@ -276,6 +319,8 @@ local function rebuildSlots(registry, slotSnapshots)
         local slot
         if slotSnapshot.kind == "line" then
             slot = createLineSlot(registry, name, slotSnapshot.spec, slotSnapshot.values, slotSnapshot.isStamp)
+        elseif slotSnapshot.kind == "rows" then
+            slot = createRowsSlot(registry, name, slotSnapshot.spec, slotSnapshot.rows)
         else
             slot = createTableSlot(registry, name, slotSnapshot.spec, slotSnapshot.rows, slotSnapshot.rowIndexByKey)
         end
@@ -347,6 +392,18 @@ local function declareTable(registry, name, spec)
     )
 end
 
+local function declareRows(registry, name, spec)
+    registry.seenElements[name] = true
+
+    local previous = registry.elements[name]
+    local previousRows = previous and previous.kind == "rows" and previous.rows or nil
+    if previous then
+        unregisterElement(previous)
+    end
+
+    registry.elements[name] = createRowsSlot(registry, name, spec, previousRows)
+end
+
 local function registerCommitProjection(registry, callback)
     registry.pendingEvents.commit[#registry.pendingEvents.commit + 1] = callback
 end
@@ -395,6 +452,9 @@ local function createDeclarationSurface(registry, opts)
         end,
         createTable = function(name, spec)
             return declareTable(registry, name, spec)
+        end,
+        createRows = function(name, spec)
+            return declareRows(registry, name, spec)
         end,
         onCommit = function(callback)
             return registerCommitProjection(registry, callback)
@@ -551,6 +611,7 @@ end
 local dispatch = import('core/overlays/retained_dispatch.lua', nil, {
     state = retainedState,
     renderer = renderer,
+    segments = deps.segments,
     getRegistry = getRegistry,
 })
 -- Refreshed every import so the persistent interval driver dispatches through current code.

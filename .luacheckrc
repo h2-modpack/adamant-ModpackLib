@@ -36,6 +36,7 @@ globals = {
     "TestMutation_DefinitionLifecycle",
     "TestOverlays",
     "TestOverlays_Retained",
+    "TestOverlays_Rows",
     "TestFallbackUi",
     "TestUiSession",
     "TestStorageValidation",

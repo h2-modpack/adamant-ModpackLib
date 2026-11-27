@@ -811,7 +811,7 @@ instance for the same module owner id.
 Module-scoped retained HUD projections for shared overlay placement.
 
 Overlay visibility has three gates:
-- Lib follows `ShowingCombatUI` by default. A line or table can set
+- Lib follows `ShowingCombatUI` by default. A line, table or rows element can set
   `hudVisibility = "independent"` to ignore this gate; omitted or `"follow"`
   preserves existing behavior.
 - Each overlay can also provide its own `visible` boolean or callback.
@@ -893,7 +893,7 @@ Retained element names are local to the module owner id derived from
 `pluginGuid` and do not collide across modules.
 
 Overlay declarations are validated when declared: an unknown `region`, a
-malformed `columns` list or `maxRows`, a non-positive `onInterval` period, or
+malformed `columns` list, `maxRows` or `segmentGap`, a non-positive `onInterval` period, or
 bad `onInterval` opts (`opts.when` must be a function) fails the declaration
 call with `overlays.invalid_registration`, not `module.activate()`.
 
@@ -943,6 +943,56 @@ module.overlays.createTable("runs", {
 Rows beyond `maxRows` are ignored. Unused retained rows are hidden. Projection callbacks update
 tables through `overlay.setTable(name, rows)`.
 
+### `module.overlays.createRows(name, spec)`
+
+Declares fixed-capacity retained rows whose content is an ordered list of
+segments, for rows that mix text and inline icons:
+
+```lua
+module.overlays.createRows("guide", {
+    region = "middleRightStack",
+    maxRows = 4,
+    segmentGap = 4,
+    textArgs = { Font = module.overlays.fonts.label },
+})
+
+overlay.setRows("guide", {
+    { segments = {
+        { text = "Choose #23" },
+        { icon = "ExampleMod_Boon", scale = 0.5, width = 24 }, -- a name registered on Icons
+        { icon = "ExampleMod_Gold", scale = 0.5, width = 40, suffix = "x2" },
+    } },
+})
+overlay.refresh("guide")
+```
+
+Spec fields: `region`, `order`, `maxRows` (required), `hudVisibility`,
+`visible`, `componentName`, `segmentGap` (space between segments, default 6)
+and `textArgs` (style for every segment; the region owns font size and
+justification).
+
+Each row is `{ segments = { ... } }` in reading order (left to right). A segment is
+either text, `{ text = "...", width = px }`, or an icon,
+`{ icon = "<Icons name>", scale = n, width = px, suffix = "..." }`. An icon
+segment draws `{!Icons.<icon>}` followed by its optional `suffix` in one text
+box created with `TextSymbolScale = scale`; `icon` must be an identifier
+registered on the game's `Icons` table, and the drawn size is the icon frame
+size times `scale`.
+
+Placement: in right-anchored regions the last segment sits at the region edge
+and each earlier segment sits to the left of the widths after it plus
+`segmentGap`; every segment except the first needs a `width`, and the first is
+right-justified against its neighbour. In `centerLowerStack` every segment needs
+a `width` and the row's total width is centered. Lib does not measure text, so a
+`width` is the slot the segment occupies.
+
+Each segment has its own HUD text box. A text change updates the box in place; a
+changed position or `scale` recreates only that segment's box. Segments a row no
+longer has, and rows beyond the projected ones, are hidden. Rows beyond
+`maxRows` are ignored. An invalid row (bad segment, missing width, non-identifier
+icon) warns with `overlays.invalid_rows` and renders blank; the other rows still
+render.
+
 ### Projection Events
 
 Supported retained overlay events:
@@ -957,6 +1007,7 @@ callback object. The retained overlay projection exposes named retained updates:
 - `overlay.setLine(name, values)`
 - `overlay.setTable(name, rows)`
 - `overlay.setCell(tableName, rowKey, columnKey, value)`
+- `overlay.setRows(name, rows)`
 - `overlay.refresh(name)`
 - `overlay.refreshOwned()`
 

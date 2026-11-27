@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments
+
 ## [4.5.1] - 2026-11-04
 
 ### Fixed

@@ -264,6 +264,10 @@ return {
         severity = "error",
         description = "Overlay registration requires valid ids, draw functions, and column descriptors.",
     },
+    ["overlays.invalid_rows"] = {
+        severity = "warn",
+        description = "Overlay segment rows require text or icon segments with valid widths; an invalid row renders blank.",
+    },
 
     ["actions.invalid_key"] = {
         severity = "error",

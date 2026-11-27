@@ -76,6 +76,20 @@ local function validateTableSpec(context, spec)
     end
 end
 
+local function validateRowsSpec(context, spec)
+    validateSpec(context, spec)
+    local maxRows = tonumber(spec.maxRows)
+    if not maxRows or maxRows < 1 or math.floor(maxRows) ~= maxRows then
+        logging.violate("overlays.invalid_registration", "%s: maxRows must be a positive integer", context)
+    end
+    if spec.segmentGap ~= nil and (type(spec.segmentGap) ~= "number" or spec.segmentGap < 0) then
+        logging.violate("overlays.invalid_registration", "%s: segmentGap must be a non-negative number", context)
+    end
+    if spec.textArgs ~= nil and type(spec.textArgs) ~= "table" then
+        logging.violate("overlays.invalid_registration", "%s: textArgs must be a table", context)
+    end
+end
+
 local function validateIntervalOpts(context, opts)
     if opts == nil then
         return
@@ -126,6 +140,16 @@ function declarations.declareTable(target, context, name, spec)
     })
 end
 
+function declarations.declareRows(target, context, name, spec)
+    validateName(context, name)
+    validateRowsSpec(context, spec)
+    recordDeclaration(target, {
+        kind = "createRows",
+        name = name,
+        spec = spec,
+    })
+end
+
 function declarations.declareCommit(target, context, callback)
     validateCallback(context, callback)
     recordDeclaration(target, {
@@ -167,6 +191,8 @@ function declarations.replay(target, registrar)
             registrar.createLine(entry.name, entry.spec)
         elseif entry.kind == "createTable" then
             registrar.createTable(entry.name, entry.spec)
+        elseif entry.kind == "createRows" then
+            registrar.createRows(entry.name, entry.spec)
         elseif entry.kind == "onCommit" then
             registrar.onCommit(entry.callback)
         elseif entry.kind == "onInterval" then

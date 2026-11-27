@@ -2,6 +2,7 @@ local deps = ...
 
 local getRegistry = deps.getRegistry
 local renderer = deps.renderer
+local segments = deps.segments
 
 local function clearTable(tableValue)
     for key in pairs(tableValue) do
@@ -12,7 +13,7 @@ end
 local function appendSlotHandles(slot, handles)
     if slot.kind == "line" then
         handles[#handles + 1] = slot.handle
-    elseif slot.kind == "table" then
+    elseif slot.kind == "table" or slot.kind == "rows" then
         for _, handle in ipairs(slot.handles) do
             handles[#handles + 1] = handle
         end
@@ -26,7 +27,7 @@ end
 local function refreshSlot(slot)
     if slot.kind == "line" then
         refreshHandle(slot.handle)
-    elseif slot.kind == "table" then
+    elseif slot.kind == "table" or slot.kind == "rows" then
         renderer.refreshOwnedStackRowHandles(slot.handles)
     end
 end
@@ -66,6 +67,20 @@ local function createOverlayProjection(registry)
             if type(row) == "table" and row.key ~= nil then
                 slot.rowIndexByKey[row.key] = index
             end
+        end
+        return true
+    end
+
+    function overlay.setRows(name, rows)
+        local slot = registry.elements[name]
+        if not (slot and slot.kind == "rows") then
+            return false
+        end
+        clearTable(slot.rows)
+        local normalized = segments.normalizeRows("overlay.setRows('" .. tostring(name) .. "')",
+            slot.spec.region, rows, #slot.handles)
+        for index, row in ipairs(normalized) do
+            slot.rows[index] = row
         end
         return true
     end

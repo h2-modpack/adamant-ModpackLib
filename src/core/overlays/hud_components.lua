@@ -35,7 +35,27 @@ function hudComponents.sanitizeName(id)
     return "AdamantOverlay_" .. tostring(id):gsub("[^%w_%-]", "_")
 end
 
-function hudComponents.layoutSignature(layout)
+local function argsSignature(value)
+    if type(value) ~= "table" then
+        return tostring(value)
+    end
+    local keys = {}
+    for key in pairs(value) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(a, b)
+        return tostring(a) < tostring(b)
+    end)
+    local parts = {}
+    for index, key in ipairs(keys) do
+        parts[index] = tostring(key) .. "=" .. argsSignature(value[key])
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+--- Signature of everything fixed when the component is created: its position and its text
+--- args (the game reads some, such as TextSymbolScale, only at creation).
+function hudComponents.layoutSignature(layout, textArgs)
     layout = layout or {}
     return table.concat({
         tostring(layout.Anchor),
@@ -43,6 +63,7 @@ function hudComponents.layoutSignature(layout)
         tostring(layout.Y),
         tostring(layout.RightOffset),
         tostring(layout.BottomOffset),
+        argsSignature(textArgs or {}),
     }, "|")
 end
 
@@ -108,7 +129,7 @@ function hudComponents.ensure(entry)
             if component then
                 component.Screen = hudScreen
                 hudScreen.Components[entry.componentName] = component
-                entry.componentLayoutSignature = hudComponents.layoutSignature(entry.layout)
+                entry.componentLayoutSignature = hudComponents.layoutSignature(entry.layout, entry.textArgs)
                 local groupName = entry.layout.GroupName
                 local destination = groupName and groupDestinations[groupName] or nil
                 if destination then
@@ -129,7 +150,7 @@ function hudComponents.ensure(entry)
         entry.componentId = component.Id
         entry.displayedText = nil
         entry.displayedVisible = nil
-        entry.componentLayoutSignature = entry.componentLayoutSignature or hudComponents.layoutSignature(entry.layout)
+        entry.componentLayoutSignature = entry.componentLayoutSignature or hudComponents.layoutSignature(entry.layout, entry.textArgs)
     end
 
     return component

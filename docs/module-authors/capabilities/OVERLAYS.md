@@ -45,7 +45,7 @@ module.activate()
 a separate owner argument or a construction-time callback.
 
 Declarations are validated when called. An unknown `region`, malformed
-`columns` or `maxRows`, a non-positive `onInterval` period, or bad
+`columns`, `maxRows` or `segmentGap`, a non-positive `onInterval` period, or bad
 `onInterval` opts fails that call with `overlays.invalid_registration`, not
 `module.activate()`.
 
@@ -55,6 +55,7 @@ Use:
 
 - `module.overlays.createLine(name, spec)`
 - `module.overlays.createTable(name, spec)`
+- `module.overlays.createRows(name, spec)`
 
 Retained element names are local to the module owner id derived from
 `pluginGuid`. Different modules can reuse the same local element names without
@@ -84,6 +85,43 @@ Order bands:
 - `module.overlays.order.module`
 - `module.overlays.order.debug`
 
+## Segment Rows
+
+Use `createRows` when a row mixes text and inline icons. Each row is an ordered
+list of segments; each segment gets its own HUD text box.
+
+```lua
+module.overlays.createRows("guide", {
+    region = "middleRightStack",
+    maxRows = 4,
+    segmentGap = 4,
+})
+
+module.overlays.onCommit(function(host, runtime, overlay)
+    overlay.setRows("guide", {
+        { segments = {
+            { text = "Choose #23" },
+            { icon = "ExampleMod_Boon", scale = 0.5, width = 24 }, -- a name registered on Icons
+            { icon = "ExampleMod_Gold", scale = 0.5, width = 40, suffix = "x2" },
+        } },
+    })
+    overlay.refresh("guide")
+end)
+```
+
+- A text segment is `{ text = "...", width = px }`. An icon segment is
+  `{ icon = "<Icons name>", scale = n, width = px, suffix = "..." }`: Lib draws
+  `{!Icons.<icon>}` then `suffix` in a text box created with
+  `TextSymbolScale = scale`. The name must be an identifier on the game's
+  `Icons` table; drawn size is the icon frame size times `scale`.
+- In right-anchored regions the last segment sits at the edge and each earlier
+  one is placed by the widths after it plus `segmentGap`. Every segment but the
+  first needs a `width`; the first is right-justified against its neighbour.
+  Centered regions need a `width` on every segment.
+- Text changes update a box in place; a changed position or `scale` recreates
+  only that segment. Segments a row no longer has are hidden.
+- An invalid row warns with `overlays.invalid_rows` and renders blank.
+
 ## Projection Events
 
 Overlay projections can update retained elements from:
@@ -100,6 +138,7 @@ The retained overlay projection exposes:
 - `overlay.setLine(name, values)`
 - `overlay.setTable(name, rows)`
 - `overlay.setCell(tableName, rowKey, columnKey, value)`
+- `overlay.setRows(name, rows)`
 - `overlay.refresh(name)`
 - `overlay.refreshOwned()`
 
@@ -120,7 +159,7 @@ receive `draw`, `state`, or `actions`, and should not cache their
 Overlay visibility has multiple gates:
 
 - Lib follows game-HUD visibility by default (`hudVisibility = "follow"`).
-- A line or table may opt into `hudVisibility = "independent"` to remain visible
+- A line, table or rows element may opt into `hudVisibility = "independent"` to remain visible
   while the combat HUD is hidden. This does not bypass the gates below.
 - Each overlay can provide its own `visible` boolean or callback.
 - Lib modpack and fallback configuration UI suppress the entire overlay layer while open.

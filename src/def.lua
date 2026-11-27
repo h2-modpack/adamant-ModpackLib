@@ -1019,10 +1019,35 @@ local lib = {}
 ---@field columns AdamantModpackLib.RetainedOverlayColumn[] Ordered columns, declared left-to-right.
 ---@field visible? AdamantModpackLib.RetainedOverlayVisible
 
+---@class AdamantModpackLib.RetainedRowsSpec
+---@field hudVisibility? "follow"|"independent" Default follow. Independent ignores combat HUD visibility.
+--- Own visibility and configuration UI suppression still apply.
+---@field componentName? string Base retained HUD component name.
+---@field region? AdamantModpackLib.RetainedOverlayRegion Stack region name. Defaults to `middleRightStack`.
+---@field order? integer Sort key for the first row within the region.
+---@field maxRows integer Maximum retained rows to allocate.
+---@field segmentGap? number Space between segments. Defaults to 6.
+---@field visible? AdamantModpackLib.RetainedOverlayVisible
+---@field textArgs? table Text style overrides for every segment (font, color); the region owns size and justification.
+
+---@class AdamantModpackLib.RetainedTextSegment
+---@field text string|number Displayed text.
+---@field width? number Reserved width; required except on the first segment of a right-anchored row.
+
+---@class AdamantModpackLib.RetainedIconSegment
+---@field icon string Name registered on the game's `Icons` table; drawn as `{!Icons.<icon>}`.
+---@field scale? number `TextSymbolScale` the icon's text box is created with.
+---@field width? number Reserved width; required except on the first segment of a right-anchored row.
+---@field suffix? string Text drawn after the icon in the same text box.
+
+---@class AdamantModpackLib.RetainedSegmentRow
+---@field segments (AdamantModpackLib.RetainedTextSegment|AdamantModpackLib.RetainedIconSegment)[] Reading order.
+
 ---@class AdamantModpackLib.RetainedOverlayProjection
 ---@field setLine fun(name: string, values: table|string): boolean
 ---@field setTable fun(name: string, rows: table[]): boolean
 ---@field setCell fun(tableName: string, rowKey: any, columnKey: string, value: any): boolean
+---@field setRows fun(name: string, rows: AdamantModpackLib.RetainedSegmentRow[]): boolean
 ---@field refresh fun(name: string): boolean
 ---@field refreshOwned fun(): boolean
 
@@ -1073,6 +1098,7 @@ local lib = {}
 ---@field fonts { label: string, numeric: string } Game HUD fonts for `textArgs.Font`; `label` is the overlay default.
 ---@field createLine fun(name: string, spec: AdamantModpackLib.RetainedLineSpec)
 ---@field createTable fun(name: string, spec: AdamantModpackLib.RetainedTableSpec)
+---@field createRows fun(name: string, spec: AdamantModpackLib.RetainedRowsSpec)
 ---@field onCommit fun(callback: AdamantModpackLib.OverlayCommitCallback)
 ---@field onInterval fun(
 ---    name: string,

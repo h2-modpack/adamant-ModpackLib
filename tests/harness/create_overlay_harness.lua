@@ -157,6 +157,13 @@ local function createOverlayHarness(opts)
                         name,
                         spec)
                 end,
+                createRows = function(name, spec)
+                    return base.overlaysBundle.authoring.declarations.declareRows(
+                        overlayDeclarations,
+                        "module.overlays.createRows",
+                        name,
+                        spec)
+                end,
                 onCommit = function(callback)
                     return base.overlaysBundle.authoring.declarations.declareCommit(
                         overlayDeclarations,
