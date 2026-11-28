@@ -7,13 +7,13 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
-- overlays: add the `topRightStack` region at the victory `Modded` label's position
+- overlays: add the `topRightStack` region at the victory label's position
 
 ### Changed
 
-- modpack: one Lib-owned HUD hash marker shows a combined fingerprint of every enabled pack (a single pack's own fingerprint when it is the only one), directly under the `Modded` marker in `topRightStack`, with a copy under the victory `Modded` label; it replaces the per-pack markers in `middleRightStack`
-- modpack: `hideHashMarker` hides the shared marker only when every enabled pack sets it; a pack that sets it still contributes to the fingerprint
-- overlays: the fallback `Modded` marker draws in `topRightStack`, where the victory `Modded` label draws, instead of at the top of `middleRightStack`
+- overlays: Lib shows one mod marker, `Modded · <hash>`, in `topRightStack` where the victory label draws; `<hash>` is the combined fingerprint of every enabled pack (a single pack's own fingerprint when it is the only one), and the line reads just `Modded` for standalone modules alone. It replaces the per-pack hash markers and the fallback `Modded` marker in `middleRightStack`
+- overlays: the victory label repeats the mod marker's line instead of a fixed `Modded`
+- modpack: `hideHashMarker` leaves the combined hash off only when every enabled pack sets it; a pack that sets it still contributes to the hash
 
 ## [4.5.1] - 2026-11-04
 

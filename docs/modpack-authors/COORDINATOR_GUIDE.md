@@ -19,7 +19,8 @@ Lib's modpack subsystem owns:
 
 - module discovery
 - config hashing and profile load
-- the HUD fingerprint (one Lib-owned marker across every enabled pack)
+- the HUD fingerprint (one combined hash on Lib's `Modded` marker across every
+  enabled pack)
 - main pack window
 - pack-level enable/disable behavior
 
@@ -124,10 +125,10 @@ Optional `opts` fields:
 - `drawPackQuickContent(ctx)`
   Coordinator-owned Quick Setup content. See [QUICK_SETUP.md](QUICK_SETUP.md).
 - `hideHashMarker`
-  Asks Lib to hide the HUD hash marker while keeping the rest of the
-  coordinator surface active. The marker is shared by every enabled pack and
-  hides only when each of them sets this; the pack still contributes to the
-  fingerprint.
+  Asks Lib to leave the combined hash off the HUD `Modded` marker while keeping
+  the rest of the coordinator surface active. The hash is shared by every
+  enabled pack and is left off only when each of them sets this; the pack still
+  contributes to it.
 
 `createPack(...)` validates runtime prerequisites, logs construction failures,
 and returns `false, nil, err` instead of throwing to the coordinator.

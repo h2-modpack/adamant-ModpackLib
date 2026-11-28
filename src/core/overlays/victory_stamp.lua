@@ -1,6 +1,6 @@
 local deps = ...
 
--- The "Modded" stamp shown on the victory (RunClear) screen while a stamp overlay is eligible.
+-- The victory (RunClear) label repeating the in-play stamp's text while a stamp overlay is eligible.
 local overlayGameDeps = deps.gameDeps
 local values = deps.values
 local hudComponents = deps.hudComponents
@@ -14,10 +14,11 @@ function victoryStamp.isScreenOpen()
     return screens ~= nil and screens.RunClear ~= nil
 end
 
---- Creates or removes the stamp to match `eligible`.
+--- Creates or removes the stamp to match `eligible`, showing `text`.
 ---@param eligible boolean
+---@param text string|nil The eligible stamp's text.
 ---@return boolean changed True when the stamp was created or removed.
-function victoryStamp.sync(eligible)
+function victoryStamp.sync(eligible, text)
     local entry = rendererState.victoryStamp
     if not eligible then
         if not entry then
@@ -41,11 +42,16 @@ function victoryStamp.sync(eligible)
         }
         rendererState.victoryStamp = entry
     end
+    text = text or ""
     local previousId = entry.componentId
     local component = hudComponents.ensure(entry)
     if component and previousId ~= component.Id then
-        overlayGameDeps.ModifyTextBox({ Id = component.Id, Text = "Modded" })
+        overlayGameDeps.ModifyTextBox({ Id = component.Id, Text = text })
         overlayGameDeps.SetAlpha({ Id = component.Id, Fraction = 1.0, Duration = 0.0 })
+        entry.text = text
+    elseif component and entry.text ~= text then
+        overlayGameDeps.ModifyTextBox({ Id = component.Id, Text = text })
+        entry.text = text
     end
     return created
 end

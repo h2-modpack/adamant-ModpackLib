@@ -364,6 +364,7 @@ function CreateModpackHarness(opts)
         overlaySurface = harnessOverlaySurface,
         getLiveModule = getLiveModule,
         packRegistry = harnessPackRegistry,
+        modMarker = opts.modMarker or { refresh = function() end },
         hotkeys = opts.hotkeys or LibTestImports["core/hotkeys/00_init.lua"],
         createModuleFrame = LibTestImports["core/ui/module_frame.lua"],
         hotkeyOverview = LibTestImports["core/hotkeys/overview.lua"],
@@ -406,15 +407,6 @@ local createUI = import("core/modpack/ui/window.lua", nil, {
 
 rawset(ModpackTestApi, "createOverlaySurface", function()
     return {
-        order = {
-            system = 0,
-            modpack = 100,
-            module = 1000,
-            debug = 2000,
-        },
-        define = function()
-            return true
-        end,
         suppressForUi = function()
             return {
                 release = function() end,
@@ -429,15 +421,10 @@ local function createTestUI(moduleRegistry, hud, theme, config, packId, windowTi
         drawPackQuickContent, auditSavedProfiles, overlaySurface or ModpackTestApi.createOverlaySurface())
 end
 
-local function createTestCombinedMarker(overlaySurface, packRegistry)
-    return import("core/modpack/hud/combined_marker.lua", nil, {
-        overlaySurface = overlaySurface,
-        packRegistry = packRegistry,
-        hashCodec = hashCodec,
-        fingerprint = fingerprint,
-        createTheme = createTheme,
-    })()
-end
+local readCombinedHash = import("core/modpack/hash/combined_hash.lua", nil, {
+    hashCodec = hashCodec,
+    fingerprint = fingerprint,
+})
 
 rawset(ModpackTestApi, "createModuleRegistry", function(packId, testConfig, opts)
     local getLiveModule = opts and opts.getLiveModule or LibModuleRegistry.getLiveModule
@@ -448,7 +435,7 @@ rawset(ModpackTestApi, "createConfigHash", function(moduleRegistry, testConfig, 
     return createConfigHash(moduleRegistry, testConfig, packId, storage or LibStorage)
 end)
 rawset(ModpackTestApi, "createHud", createHud)
-rawset(ModpackTestApi, "createCombinedMarker", createTestCombinedMarker)
+rawset(ModpackTestApi, "readCombinedHash", readCombinedHash)
 rawset(ModpackTestApi, "fingerprint", fingerprint)
 rawset(ModpackTestApi, "createUI", createTestUI)
 rawset(ModpackTestApi, "logging", logging)

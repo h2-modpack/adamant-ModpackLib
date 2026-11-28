@@ -1,8 +1,8 @@
 local createLibHarness = require("tests/harness/create_lib_harness")
 
 local PLUGIN_GUID = "test-fallback-ui-module"
-local FALLBACK_OWNER = "adamant-lib.fallback-hud"
-local FALLBACK_ROW_KEY = "topRightStack\0" .. FALLBACK_OWNER .. ":marker"
+local MARKER_OWNER = "adamant-lib.mod-marker"
+local MARKER_ROW_KEY = "topRightStack\0" .. MARKER_OWNER .. ":marker"
 
 local function createGameState(opts)
     opts = opts or {}
@@ -104,6 +104,7 @@ local function createFallbackUiHarness(opts)
         rom = base.rom,
         game = game,
         fallbackUi = base.fallbackUi,
+        modMarker = base.modMarker,
         overlays = base.overlays,
         managedModule = base.managedModule,
         moduleDefinition = base.moduleDefinition,
@@ -188,8 +189,8 @@ local function createFallbackUiHarness(opts)
     end
 
     function h:getFallbackMarkerRow()
-        self.fallbackUi.createFallbackMarker()
-        return self.rendererState.stackRows[FALLBACK_ROW_KEY]
+        self.modMarker.createMarker()
+        return self.rendererState.stackRows[MARKER_ROW_KEY]
     end
 
     function h:countUiSuppressors()

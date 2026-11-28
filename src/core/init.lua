@@ -190,16 +190,30 @@ local draw = import('core/widgets/00_init.lua', nil, {
 
 local uiSession = import('core/ui/session.lua')
 
+local readCombinedHash = import('core/modpack/hash/combined_hash.lua', nil, {
+    hashCodec = import('core/modpack/hash/codec.lua'),
+    fingerprint = import('core/modpack/hash/fingerprint.lua'),
+})
+local modMarker = import('core/mod_marker.lua', nil, {
+    coordination = modpackCoordination,
+    overlays = overlays,
+    createSystem = createSystem,
+    fallbackRegistry = registry.fallback,
+    readHash = function()
+        return readCombinedHash(registry.modpacks)
+    end,
+})
+externals.modutil.once_loaded.game(modMarker.createMarker)
+
 local fallbackUi = import('core/fallback/fallback_ui.lua', nil, {
     createTheme = createTheme,
     uiSession = uiSession,
     gameDeps = gameDeps,
     rom = externals.rom,
-    modutil = externals.modutil,
     logging = logging,
     coordination = modpackCoordination,
     overlays = overlays,
-    createSystem = createSystem,
+    modMarker = modMarker,
     fallbackRegistry = registry.fallback,
     receipt = receipt,
     createModuleFrame = createModuleFrame,
@@ -265,6 +279,7 @@ public.modpack = import('core/modpack/init.lua', nil, {
     overlaySurface = overlaysBundle.modpack,
     getLiveModule = moduleRegistry.getLiveModule,
     packRegistry = registry.modpacks,
+    modMarker = modMarker,
     hotkeys = hotkeys,
     createModuleFrame = createModuleFrame,
     hotkeyOverview = hotkeyOverview,

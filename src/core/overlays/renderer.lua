@@ -33,16 +33,29 @@ local function isGameHudVisible()
     return overlayGameDeps.ShowingCombatUI() == true
 end
 
+local function resolveText(entry)
+    return tostring(resolveValue(entry.text) or "")
+end
+
+-- The first visible stamp by order then id, whose text the victory label repeats.
+local function findVisibleStamp()
+    local found = nil
+    for _, entry in pairs(rendererState.textElements) do
+        if entry.isStamp and isEntryVisible(entry)
+            and (found == nil or entry.order < found.order
+                or (entry.order == found.order and entry.id < found.id))
+        then
+            found = entry
+        end
+    end
+    return found
+end
+
 local function isVictoryStampEligible()
     if not victoryStamp.isScreenOpen() or isUiSuppressed() then
         return false
     end
-    for _, entry in pairs(rendererState.textElements) do
-        if entry.isStamp and isEntryVisible(entry) then
-            return true
-        end
-    end
-    return false
+    return findVisibleStamp() ~= nil
 end
 
 local function isVisible(entry)
@@ -54,10 +67,6 @@ local function isVisible(entry)
     end
     return (entry.hudVisibility == "independent" or isGameHudVisible())
         and not victoryStamp.isScreenOpen()
-end
-
-local function resolveText(entry)
-    return tostring(resolveValue(entry.text) or "")
 end
 
 local function readColumnVisible(rowVisible, column, opts)
@@ -92,7 +101,8 @@ local function stackRowElementId(region, id)
 end
 
 local function refreshVictoryStamp()
-    if victoryStamp.sync(isVictoryStampEligible()) then
+    local stamp = isVictoryStampEligible() and findVisibleStamp() or nil
+    if victoryStamp.sync(stamp ~= nil, stamp and resolveText(stamp)) then
         refreshStackRows(VICTORY_REGION)
     end
 end
@@ -316,6 +326,7 @@ local function createTextElement(opts)
         visible = false,
         hudVisibility = opts.hudVisibility,
         region = opts.region,
+        order = opts.order,
         isStamp = opts.isStamp,
         displayedText = nil,
         deferHiddenComponentCreation = true,
@@ -399,6 +410,7 @@ local function createStackRow(opts)
                 text = column.text,
                 hudVisibility = opts.hudVisibility,
                 region = region,
+                order = tonumber(opts.order) or overlayOrder.module,
                 isStamp = opts.isStamp == true,
             }),
         }

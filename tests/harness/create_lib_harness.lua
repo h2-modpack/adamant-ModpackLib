@@ -109,6 +109,7 @@ local function createLibHarness(opts)
         moduleActivation = imports["core/module_bootstrap/managed_module_activation.lua"],
         moduleBundle = imports["core/module_bootstrap/module.lua"],
         fallbackUi = imports["core/fallback/fallback_ui.lua"],
+        modMarker = imports["core/mod_marker.lua"],
     }
     function harness:writeNativeConfig(pluginGuid, values)
         nativeConfigFixture.write(self.nativeConfigRoot, pluginGuid, values)

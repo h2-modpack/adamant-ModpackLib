@@ -1,11 +1,11 @@
---- Create the HUD subsystem for one coordinator pack: its contribution to the combined marker.
+--- Create the HUD subsystem for one coordinator pack: its contribution to the Lib's combined hash.
 --- @param packId string Pack identifier the combined fingerprint orders and prefixes by.
 --- @param configHash table Config-hash subsystem returned by `createConfigHash(...)`.
 --- @param config table Coordinator config table containing `ModEnabled`.
---- @param hideHashMarker boolean|nil Whether this pack asks to hide the combined marker.
---- @param combinedMarker table Library-owned combined marker returned by `combined_marker.lua`.
+--- @param hideHashMarker boolean|nil Whether this pack asks to hide the combined hash.
+--- @param modMarker table The Lib's mod marker (`core/mod_marker.lua`), refreshed when this pack's hash changes.
 --- @return table hud HUD object exposing marker/hash update helpers.
-local function createHud(packId, configHash, config, hideHashMarker, combinedMarker)
+local function createHud(packId, configHash, config, hideHashMarker, modMarker)
     local currentCanonical = nil
     local currentFingerprint = nil
     local hashDirty = false
@@ -29,7 +29,7 @@ local function createHud(packId, configHash, config, hideHashMarker, combinedMar
 
     local function updateHash()
         captureHash()
-        combinedMarker.refresh()
+        modMarker.refresh()
     end
 
     local function markHashDirty()
@@ -50,7 +50,7 @@ local function createHud(packId, configHash, config, hideHashMarker, combinedMar
             currentFingerprint = nil
             hashDirty = false
         end
-        combinedMarker.refresh()
+        modMarker.refresh()
     end
 
     return {

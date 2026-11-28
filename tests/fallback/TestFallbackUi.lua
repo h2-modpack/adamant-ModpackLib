@@ -540,7 +540,7 @@ function TestFallbackUi:testFallbackMarkerShowsWhenFallbackRuntimeIsUncoordinate
     lu.assertNotNil(row)
     local markerElement
     for _, element in pairs(self.h.rendererState.textElements) do
-        if element.componentName == "AdamantOverlay_ModpackMark_FallbackUi_text" then
+        if element.componentName == "AdamantOverlay_ModpackMark_text" then
             markerElement = element
         end
     end

@@ -8,7 +8,7 @@ local getLiveModule = deps.getLiveModule
 local profileTools = deps.profileTools
 local constructors = deps.constructors
 local packRegistry = deps.packRegistry
-local combinedMarker = deps.combinedMarker
+local modMarker = deps.modMarker
 local uiSession = deps.uiSession
 local hotkeys = deps.hotkeys
 
@@ -106,7 +106,7 @@ local function createPackOrThrow(packId, config, numProfiles, defaultProfiles, o
     moduleRegistry.refresh(opts.moduleOrder)
 
     local hud = constructors.createHud(packId, configHash, config,
-        opts.hideHashMarker == true, combinedMarker)
+        opts.hideHashMarker == true, modMarker)
     local ui = constructors.createUI(moduleRegistry, hud, theme, config, packId, windowTitle,
         numProfiles, defaultProfiles, opts.drawPackQuickContent, auditSavedProfiles, overlaySurface)
 

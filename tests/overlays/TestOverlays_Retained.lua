@@ -90,11 +90,11 @@ function TestOverlays_Retained:testVictoryUsesOneDedicatedStampAndRestoresRegula
     self.h.modutil.Path.Wrap = function(path, handler) hooks[path] = handler end
     self.h.createSystem("test.victory.stamp").overlays.define(function(overlays)
         overlays.createStamp("stamp", {
-            componentName = "VictoryStamp", hudVisibility = "independent",
+            componentName = "VictoryStamp", hudVisibility = "independent", order = 0,
             visible = function() return stampVisible end,
         })
         overlays.createStamp("hash", {
-            componentName = "VictoryHash", hudVisibility = "independent",
+            componentName = "VictoryHash", hudVisibility = "independent", order = 1,
             visible = function() return stampVisible end,
         })
         overlays.createLine("otherSystem", { componentName = "OtherSystem", hudVisibility = "independent" })

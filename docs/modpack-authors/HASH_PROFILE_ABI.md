@@ -78,8 +78,8 @@ safe when they contain hash delimiters.
 
 ### HUD Fingerprint
 
-The HUD shows one 12-character fingerprint of the canonical strings of every
-pack whose `ModEnabled` is true:
+The HUD mod marker reads `Modded · <hash>`, where `<hash>` is one 12-character
+fingerprint of the canonical strings of every pack whose `ModEnabled` is true:
 
 - one contributing pack: that pack's own fingerprint, the same value its
   Profiles tab shows
@@ -87,8 +87,10 @@ pack whose `ModEnabled` is true:
   pack id and joined with `||`; `||` never occurs inside a canonical string or
   an escaped pack id
 
-Standalone modules (fallback UI, no coordinated pack) are not part of the
-fingerprint; they show the `Modded` marker instead.
+The hash is left off when no pack contributes or every contributing pack sets
+`hideHashMarker`. Standalone modules (fallback UI, no coordinated pack) are not
+part of the fingerprint; they show the marker as just `Modded`. The victory
+(RunClear) label repeats the same line in the same place.
 
 ## Frozen ABI Surface
 

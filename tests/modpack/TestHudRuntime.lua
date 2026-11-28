@@ -3,42 +3,14 @@ local createOverlayHarness = require("tests/harness/create_overlay_harness")
 
 TestHudRuntime = {}
 
-local ORDER = { system = 0, modpack = 100, module = 1000, debug = 2000 }
+local SEPARATOR = " \194\183 "
 
--- Records the combined marker's declarations and the last text it projected.
-local function createRecordingSurface()
-    local surface = { order = ORDER, defines = 0, specs = {}, lines = {} }
-    surface.define = function(name, register)
-        surface.defines = surface.defines + 1
-        surface.name = name
-        local commit
-        register({
-            createStamp = function(lineName, spec)
-                spec.isStamp = true
-                surface.specs[lineName] = spec
-            end,
-            createLine = function(lineName, spec)
-                surface.specs[lineName] = spec
-            end,
-            onCommit = function(callback)
-                commit = callback
-            end,
-        })
-        commit({
-            setLine = function(lineName, value)
-                surface.lines[lineName] = value
-            end,
-            refreshOwned = function() end,
-        })
-        return true
-    end
-    return surface
+local function fingerprint(canonical)
+    return ModpackTestApi.fingerprint(canonical)
 end
 
-local function createSetup(surface)
-    local registry = { packs = {}, packList = {} }
-    local marker = ModpackTestApi.createCombinedMarker(surface or createRecordingSurface(), registry)
-    return registry, marker
+local function combined(...)
+    return fingerprint(table.concat({ ... }, "||"))
 end
 
 -- Adds a pack whose canonical hash is `state.canonical`, as createPack registers it.
@@ -46,7 +18,7 @@ local function addPack(registry, marker, packId, state, hideHashMarker)
     local config = { ModEnabled = state.enabled ~= false }
     local configHash = {
         GetConfigHash = function()
-            return state.canonical, ModpackTestApi.fingerprint(state.canonical)
+            return state.canonical, fingerprint(state.canonical)
         end,
         ApplyConfigHash = function() return true end,
     }
@@ -57,150 +29,186 @@ local function addPack(registry, marker, packId, state, hideHashMarker)
     return hud, config
 end
 
-local function combined(...)
-    return ModpackTestApi.fingerprint(table.concat({ ... }, "||"))
+local function createPackSetup()
+    local registry = { packs = {}, packList = {} }
+    local marker = { refreshes = 0 }
+    marker.refresh = function()
+        marker.refreshes = marker.refreshes + 1
+    end
+    return registry, marker
 end
 
 function TestHudRuntime:testSinglePackShowsItsOwnFingerprint()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
+    local registry, marker = createPackSetup()
     addPack(registry, marker, "alpha", { canonical = "_v=3|A=1" })
 
-    lu.assertEquals(surface.defines, 1)
-    lu.assertEquals(surface.name, "hash")
-    lu.assertEquals(surface.lines.hash, ModpackTestApi.fingerprint("_v=3|A=1"))
-    lu.assertEquals(surface.lines.victoryHash, surface.lines.hash)
-    lu.assertTrue(surface.specs.hash.visible())
-end
-
-function TestHudRuntime:testMarkerSitsUnderModdedInPlayAndOnVictory()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
-    addPack(registry, marker, "alpha", { canonical = "_v=3" })
-
-    local stamp = surface.specs.hash
-    lu.assertTrue(stamp.isStamp)
-    lu.assertEquals(stamp.region, "topRightStack")
-    lu.assertEquals(stamp.hudVisibility, "independent")
-    lu.assertEquals(stamp.order, ORDER.system + 1)
-    lu.assertEquals(surface.specs.victoryHash.region, "victoryStack")
-    lu.assertNil(surface.specs.victoryHash.isStamp)
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), fingerprint("_v=3|A=1"))
+    lu.assertEquals(marker.refreshes, 1)
 end
 
 function TestHudRuntime:testSeveralPacksCombineIndependentOfRegistrationOrder()
-    local first = createRecordingSurface()
-    local registryA, markerA = createSetup(first)
+    local registryA, markerA = createPackSetup()
     addPack(registryA, markerA, "alpha", { canonical = "_v=3|A=1" })
     addPack(registryA, markerA, "beta", { canonical = "_v=3|B=2" })
 
-    local second = createRecordingSurface()
-    local registryB, markerB = createSetup(second)
+    local registryB, markerB = createPackSetup()
     addPack(registryB, markerB, "beta", { canonical = "_v=3|B=2" })
     addPack(registryB, markerB, "alpha", { canonical = "_v=3|A=1" })
 
-    lu.assertEquals(first.lines.hash, second.lines.hash)
-    lu.assertEquals(first.lines.hash, combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
-    lu.assertEquals(first.defines, 1)
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registryA), ModpackTestApi.readCombinedHash(registryB))
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registryA), combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
 end
 
-function TestHudRuntime:testConfigChangeInOnePackChangesMarkerOnFlush()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
+function TestHudRuntime:testConfigChangeInOnePackChangesHashOnFlush()
+    local registry, marker = createPackSetup()
     local alphaState = { canonical = "_v=3|A=1" }
     local alpha = addPack(registry, marker, "alpha", alphaState)
     addPack(registry, marker, "beta", { canonical = "_v=3|B=2" })
-    local before = surface.lines.hash
+    local before = ModpackTestApi.readCombinedHash(registry)
 
     alphaState.canonical = "_v=3|A=5"
     alpha.markHashDirty()
-    lu.assertEquals(surface.lines.hash, before)
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), before)
+    lu.assertEquals(marker.refreshes, 2)
 
     alpha.flushPendingHash()
-    lu.assertEquals(surface.lines.hash, combined("alpha=_v=3|A=5", "beta=_v=3|B=2"))
+    lu.assertEquals(marker.refreshes, 3)
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), combined("alpha=_v=3|A=5", "beta=_v=3|B=2"))
 end
 
 function TestHudRuntime:testDisabledPackDoesNotContribute()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
+    local registry, marker = createPackSetup()
     addPack(registry, marker, "alpha", { canonical = "_v=3|A=1" })
     local beta, betaConfig = addPack(registry, marker, "beta", { canonical = "_v=3|B=2", enabled = false })
-    lu.assertEquals(surface.lines.hash, ModpackTestApi.fingerprint("_v=3|A=1"))
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), fingerprint("_v=3|A=1"))
 
     betaConfig.ModEnabled = true
     beta.setModMarker(true)
-    lu.assertEquals(surface.lines.hash, combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
 
     betaConfig.ModEnabled = false
     beta.setModMarker(false)
-    lu.assertEquals(surface.lines.hash, ModpackTestApi.fingerprint("_v=3|A=1"))
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), fingerprint("_v=3|A=1"))
 end
 
-function TestHudRuntime:testNoEnabledPackLeavesMarkerEmptyAndHidden()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
-    addPack(registry, marker, "alpha", { canonical = "_v=3", enabled = false })
-
-    lu.assertEquals(surface.lines.hash, "")
-    lu.assertFalse(surface.specs.hash.visible())
-end
-
-function TestHudRuntime:testHideHashMarkerHidesOnlyWhenEveryContributorHides()
-    local surface = createRecordingSurface()
-    local registry, marker = createSetup(surface)
+function TestHudRuntime:testHashShowsUnlessEveryContributorHidesIt()
+    local registry, marker = createPackSetup()
     addPack(registry, marker, "alpha", { canonical = "_v=3|A=1" }, true)
-    lu.assertFalse(surface.specs.hash.visible())
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), "")
 
     addPack(registry, marker, "beta", { canonical = "_v=3|B=2" }, false)
-    lu.assertTrue(surface.specs.hash.visible())
     -- A hiding pack still contributes to the fingerprint.
-    lu.assertEquals(surface.lines.hash, combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
+    lu.assertEquals(ModpackTestApi.readCombinedHash(registry), combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
 end
 
-function TestHudRuntime:testMarkerQualifiesTheVictoryStampAndShowsUnderIt()
+-- The Lib mod marker over the real overlay renderer.
+TestModMarker = {}
+
+function TestModMarker:setUp()
     local h = createOverlayHarness()
-    local alpha, hooks = {}, {}
-    h.game.setAlpha = function(args) alpha[args.Id] = args.Fraction end
-    h.modutil.Path.Wrap = function(path, handler) hooks[path] = handler end
-    local surface = {
-        order = ORDER,
-        define = function(name, register)
-            return h.createSystem("adamant-modpack." .. name).overlays.define(register)
-        end,
-    }
-    local registry, marker = createSetup(surface)
-    local hud, config = addPack(registry, marker, "alpha", { canonical = "_v=3" })
-
-    local function component(name)
-        local found = h.game.hudScreen.Components["AdamantOverlay_" .. name .. "_text"]
-        lu.assertNotNil(found, name)
-        return found
-    end
-    local function data(name)
-        return h.game.screenData.HUD.ComponentData["AdamantOverlay_" .. name .. "_text"]
-    end
-    local function setRunClear(open)
-        hooks[open and "OnScreenOpened" or "OnScreenCloseFinished"](function(screen)
-            h.game.activeScreens[screen.Name] = open and screen or nil
-        end, { Name = "RunClear" })
-    end
-    local function victoryStamp()
-        return h.game.hudScreen.Components.AdamantVictoryStamp
-    end
-
+    self.h = h
+    self.marker = h.harness.modMarker
+    self.packs = h.harness.registry.modpacks
+    self.runtimes = h.harness.registry.fallback.runtimes
+    self.texts, self.alpha, self.hooks = {}, {}, {}
+    h.game.setAlpha = function(args) self.alpha[args.Id] = args.Fraction end
+    h.game.modifyTextBox = function(args) self.texts[args.Id] = args.Text end
+    h.modutil.Path.Wrap = function(path, handler) self.hooks[path] = handler end
     h.game.showingCombatUI = false
-    marker.refresh()
-    lu.assertEquals(alpha[component("ModpackMark_Hash").Id], 1)
+    self.marker.createMarker()
+end
 
-    setRunClear(true)
-    lu.assertNotNil(victoryStamp())
-    lu.assertEquals(alpha[component("ModpackMark_Hash").Id], 0)
-    lu.assertEquals(alpha[component("ModpackMark_VictoryHash").Id], 1)
-    lu.assertEquals(data("ModpackMark_VictoryHash").Y, 48)
-    setRunClear(false)
+function TestModMarker:tearDown()
+    for key in pairs(self.runtimes) do
+        self.runtimes[key] = nil
+    end
+    for key in pairs(self.packs.packs) do
+        self.packs.packs[key] = nil
+    end
+    for index = #self.packs.packList, 1, -1 do
+        self.packs.packList[index] = nil
+    end
+end
+
+function TestModMarker:addStandaloneModule()
+    self.runtimes.standalone = { module = { getPackId = function() return nil end } }
+    self.marker.refresh()
+end
+
+function TestModMarker:component()
+    return self.h.game.hudScreen.Components.AdamantOverlay_ModpackMark_text
+end
+
+function TestModMarker:shown()
+    local component = self:component()
+    if component == nil or self.alpha[component.Id] ~= 1 then
+        return nil
+    end
+    return self.texts[component.Id]
+end
+
+function TestModMarker:setRunClear(open)
+    self.hooks[open and "OnScreenOpened" or "OnScreenCloseFinished"](function(screen)
+        self.h.game.activeScreens[screen.Name] = open and screen or nil
+    end, { Name = "RunClear" })
+end
+
+function TestModMarker:victoryText()
+    local victory = self.h.game.hudScreen.Components.AdamantVictoryStamp
+    return victory and self.texts[victory.Id] or nil
+end
+
+function TestModMarker:testNothingShownWithoutModulesOrPacks()
+    self.marker.refresh()
+    lu.assertNil(self:shown())
+    self:setRunClear(true)
+    lu.assertNil(self:victoryText())
+end
+
+function TestModMarker:testStandaloneModuleShowsModdedOnly()
+    self:addStandaloneModule()
+    lu.assertEquals(self:shown(), "Modded")
+    local data = self.h.game.screenData.HUD.ComponentData.AdamantOverlay_ModpackMark_text
+    lu.assertEquals(data.Y, 16)
+end
+
+function TestModMarker:testPackShowsModdedWithItsHash()
+    addPack(self.packs, self.marker, "alpha", { canonical = "_v=3|A=1" })
+    lu.assertEquals(self:shown(), "Modded" .. SEPARATOR .. fingerprint("_v=3|A=1"))
+end
+
+function TestModMarker:testStandaloneModuleAndPackShareOneLine()
+    self:addStandaloneModule()
+    addPack(self.packs, self.marker, "alpha", { canonical = "_v=3|A=1" })
+    lu.assertEquals(self:shown(), "Modded" .. SEPARATOR .. fingerprint("_v=3|A=1"))
+end
+
+function TestModMarker:testPackHiddenByEveryPackShowsNothingAlone()
+    addPack(self.packs, self.marker, "alpha", { canonical = "_v=3|A=1" }, true)
+    lu.assertNil(self:shown())
+    self:setRunClear(true)
+    lu.assertNil(self:victoryText())
+    self:setRunClear(false)
+
+    self:addStandaloneModule()
+    lu.assertEquals(self:shown(), "Modded")
+end
+
+function TestModMarker:testVictoryLabelRepeatsTheLineInPlace()
+    local hud, config = addPack(self.packs, self.marker, "alpha", { canonical = "_v=3|A=1" })
+    local line = self:shown()
+
+    self:setRunClear(true)
+    lu.assertEquals(self:victoryText(), line)
+    lu.assertEquals(self.alpha[self:component().Id], 0)
+    local stampLayout = self.h.game.screenData.HUD.ComponentData.AdamantVictoryStamp
+    local lineLayout = self.h.game.screenData.HUD.ComponentData.AdamantOverlay_ModpackMark_text
+    lu.assertEquals(stampLayout.Y, lineLayout.Y)
+    lu.assertEquals(stampLayout.RightOffset, lineLayout.RightOffset)
+    self:setRunClear(false)
 
     config.ModEnabled = false
     hud.setModMarker(false)
-    setRunClear(true)
-    lu.assertNil(victoryStamp())
-    setRunClear(false)
+    self:setRunClear(true)
+    lu.assertNil(self:victoryText())
 end

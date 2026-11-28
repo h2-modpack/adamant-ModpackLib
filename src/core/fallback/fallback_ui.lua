@@ -3,12 +3,11 @@ local deps = ...
 local logging = deps.logging
 local coordination = deps.coordination
 local overlays = deps.overlays
-local createSystem = deps.createSystem
+local modMarker = deps.modMarker
 local createTheme = deps.createTheme
 local fallbackRegistry = deps.fallbackRegistry
 local receipt = deps.receipt
 local rom = deps.rom
-local modutil = deps.modutil
 local uiSession = deps.uiSession
 local SetupRunData = deps.gameDeps.runData.SetupRunData
 local createModuleFrame = deps.createModuleFrame
@@ -34,19 +33,12 @@ local function getTheme()
     return theme
 end
 
-local fallbackHud = import('core/fallback/fallback_hud.lua', nil, {
-    coordination = coordination,
-    overlays = overlays,
-    createSystem = createSystem,
-    runtimes = runtimes,
-})
-
 local function disposeFallbackUiRuntime(ownerId, activeRuntime)
     local closeOk, closeErr = pcall(activeRuntime.handleGuiClosed)
 
     if runtimes[ownerId] == activeRuntime then
         runtimes[ownerId] = nil
-        fallbackHud.refreshMarker()
+        modMarker.refresh()
     end
 
     if not closeOk then
@@ -345,7 +337,7 @@ function fallbackUi.install(ownerId, module)
                 end
             end
             runtimes[ownerId] = activeRuntime
-            fallbackHud.refreshMarker()
+            modMarker.refresh()
             return true, nil
         end,
         rollback = function()
@@ -353,7 +345,7 @@ function fallbackUi.install(ownerId, module)
             if ok and previousRuntime and previousRuntime ~= activeRuntime
                 and runtimes[ownerId] == nil then
                 runtimes[ownerId] = previousRuntime
-                fallbackHud.refreshMarker()
+                modMarker.refresh()
             end
             return ok, err
         end,
@@ -372,10 +364,6 @@ function fallbackUi.handleGuiClosed()
     for _, activeRuntime in pairs(runtimes) do
         activeRuntime.handleGuiClosed()
     end
-end
-
-function fallbackUi.createFallbackMarker()
-    return fallbackHud.createMarker()
 end
 
 local function installGuiCloseWatcher()
@@ -402,9 +390,5 @@ end
 fallbackRegistry.handleGuiClosed = fallbackUi.handleGuiClosed
 
 installGuiCloseWatcher()
-
-modutil.once_loaded.game(function()
-    fallbackUi.createFallbackMarker()
-end)
 
 return fallbackUi

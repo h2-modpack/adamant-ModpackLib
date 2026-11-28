@@ -88,10 +88,7 @@ return {
     },
     system = system,
     modpack = import('core/overlays/adapters/modpack_overlays.lua', nil, {
-        logging = deps.logging,
         suppressForUi = suppressForUi,
-        system = system,
-        order = overlayOrder,
     }),
     authoring = {
         declarations = declarations,
