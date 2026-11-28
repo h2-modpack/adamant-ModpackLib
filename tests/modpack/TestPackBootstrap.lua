@@ -83,7 +83,6 @@ function TestPackBootstrap:testInitLeavesStartupMutationSyncToLiveModuleActivati
         end,
         createHud = function()
             return {
-                install = function() end,
                 setModMarker = function() end,
                 setMarkerVisible = function() end,
             }
@@ -193,7 +192,6 @@ function TestPackBootstrap:testModuleActivationOwnsStartupSyncBeforeModpackInit(
         end,
         createHud = function()
             return {
-                install = function() end,
                 setModMarker = function() end,
                 setMarkerVisible = function() end,
             }
@@ -234,7 +232,6 @@ end
 
 function TestPackBootstrap:testRepeatedInitReplacesPackStateAndKeepsStablePackIndex()
     local packId = "reinit-pack"
-    local hudIndexes = {}
     local firstPack
     local secondPack
 
@@ -263,10 +260,8 @@ function TestPackBootstrap:testRepeatedInitReplacesPackStateAndKeepsStablePackIn
         createTheme = function()
             return { colors = {} }
         end,
-        createHud = function(_, packIndex)
-            table.insert(hudIndexes, packIndex)
+        createHud = function()
             return {
-                install = function() end,
                 setModMarker = function() end,
                 setMarkerVisible = function() end,
             }
@@ -304,8 +299,6 @@ function TestPackBootstrap:testRepeatedInitReplacesPackStateAndKeepsStablePackIn
 
     lu.assertTrue(firstPack ~= secondPack)
     lu.assertEquals(activePack, secondPack)
-    lu.assertEquals(#hudIndexes, 2)
-    lu.assertEquals(hudIndexes[1], hudIndexes[2])
     lu.assertEquals(firstPack._index, secondPack._index)
     lu.assertEquals(packIdCount, 1)
 end
@@ -390,7 +383,6 @@ function TestPackBootstrap:testRepeatedInitDisposesPreviousOpenUiSuppression()
             end,
             createHud = function()
                 return {
-                    install = function() end,
                     setModMarker = function() end,
                     setMarkerVisible = function() end,
                     flushPendingHash = function()
@@ -445,7 +437,7 @@ function TestPackBootstrap:testFailedInitDoesNotRegisterPack()
     CaptureWarnings()
 
     local packId = "failed-init-pack"
-    local hudInstallCalls = 0
+    local hudMarkerCalls = 0
 
     local harness = CreateModpackHarness({
         constructors = {
@@ -474,10 +466,9 @@ function TestPackBootstrap:testFailedInitDoesNotRegisterPack()
         end,
         createHud = function()
             return {
-                install = function()
-                    hudInstallCalls = hudInstallCalls + 1
+                setModMarker = function()
+                    hudMarkerCalls = hudMarkerCalls + 1
                 end,
-                setModMarker = function() end,
                 setMarkerVisible = function() end,
             }
         end,
@@ -514,7 +505,7 @@ function TestPackBootstrap:testFailedInitDoesNotRegisterPack()
     lu.assertStrContains(tostring(err), "ui construction boom")
     lu.assertEquals(packIdCount, 0)
     lu.assertNil(packRegistry.packs[packId])
-    lu.assertEquals(hudInstallCalls, 0)
+    lu.assertEquals(hudMarkerCalls, 0)
     lu.assertEquals(#warnings, 1)
     lu.assertStrContains(warnings[1], "[failed-init-pack] modpack createPack failed; skipping pack:")
 end
@@ -549,7 +540,6 @@ function TestPackBootstrap:testTryInitReturnsPackOnSuccess()
         end,
         createHud = function()
             return {
-                install = function() end,
                 setModMarker = function() end,
                 setMarkerVisible = function() end,
             }
@@ -610,7 +600,6 @@ function TestPackBootstrap:testTryInitReturnsErrorAndDoesNotRegisterPack()
         end,
         createHud = function()
             return {
-                install = function() end,
                 setModMarker = function() end,
                 setMarkerVisible = function() end,
             }

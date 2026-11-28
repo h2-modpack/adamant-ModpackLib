@@ -19,12 +19,21 @@ local profileTools = import("core/modpack/profiles/audit.lua", nil, {
     hashCodec = hashCodec,
     logging = logging,
 })
+local fingerprint = import "core/modpack/hash/fingerprint.lua"
 local createConfigHash = import("core/modpack/hash/config_hash.lua", nil, {
     rom = rom,
     hashCodec = hashCodec,
     logging = logging,
+    fingerprint = fingerprint,
 })
 local createHud = import("core/modpack/hud/runtime.lua")
+local createCombinedMarker = import("core/modpack/hud/combined_marker.lua", nil, {
+    overlaySurface = overlaySurface,
+    packRegistry = packRegistry,
+    hashCodec = hashCodec,
+    fingerprint = fingerprint,
+    createTheme = deps.createTheme,
+})
 local createUI = import("core/modpack/ui/window.lua", nil, {
     rom = rom,
     logging = logging,
@@ -54,5 +63,6 @@ return import("core/modpack/pack_bootstrap.lua", nil, {
     profileTools = profileTools,
     constructors = constructors,
     packRegistry = packRegistry,
+    combinedMarker = createCombinedMarker(),
     hotkeys = hotkeys,
 })

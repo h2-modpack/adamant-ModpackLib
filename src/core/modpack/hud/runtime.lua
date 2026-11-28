@@ -1,64 +1,35 @@
---- Create the HUD subsystem for one coordinator pack.
---- @param packId string Pack identifier used for component naming.
---- @param packIndex number Stable vertical stacking index for this pack.
+--- Create the HUD subsystem for one coordinator pack: its contribution to the combined marker.
+--- @param packId string Pack identifier the combined fingerprint orders and prefixes by.
 --- @param configHash table Config-hash subsystem returned by `createConfigHash(...)`.
---- @param theme table Theme object returned by `core/ui/theme.lua`.
 --- @param config table Coordinator config table containing `ModEnabled`.
---- @param hideHashMarker boolean|nil Optional pack-level flag to suppress the HUD fingerprint marker.
---- @param overlaySurface table Modpack overlay surface returned by Lib.
+--- @param hideHashMarker boolean|nil Whether this pack asks to hide the combined marker.
+--- @param combinedMarker table Library-owned combined marker returned by `combined_marker.lua`.
 --- @return table hud HUD object exposing marker/hash update helpers.
-local function createHud(packId, packIndex, configHash, theme, config, hideHashMarker, overlaySurface)
-    assert(type(overlaySurface) == "table"
-        and type(overlaySurface.define) == "function",
-        "modpack.createPack: adamant-ModpackLib modpack overlays are not available")
-
-    local componentName = "ModpackMark_" .. packId
-
-    local _, initFingerprint = configHash.GetConfigHash()
-    local currentHash = config.ModEnabled and initFingerprint or ""
+local function createHud(packId, configHash, config, hideHashMarker, combinedMarker)
+    local currentCanonical = nil
+    local currentFingerprint = nil
     local hashDirty = false
-    local markerHidden = hideHashMarker == true
-    local markerContext = nil
 
-    local function defineOverlay()
-        overlaySurface.define(packId, "hud", function(overlays)
-            if markerHidden then
-                return
-            end
-
-            overlays.createStamp("hash", {
-                hudVisibility = "independent",
-                componentName = componentName,
-                region = "middleRightStack",
-                order = overlaySurface.order.modpack + packIndex,
-                visible = function()
-                    return config.ModEnabled == true and currentHash ~= ""
-                end,
-                minWidth = 120,
-                textArgs = {
-                    Color = theme.colors.text,
-                },
-            })
-            overlays.onCommit(function(ctx)
-                markerContext = ctx
-                ctx.setLine("hash", currentHash)
-                ctx.refresh("hash")
-            end)
-        end)
+    local function captureHash()
+        currentCanonical, currentFingerprint = configHash.GetConfigHash()
+        hashDirty = false
     end
 
-    local function UpdateModMark()
-        if markerContext then
-            markerContext.setLine("hash", currentHash)
-            markerContext.refresh("hash")
+    local function getMarkerContribution()
+        if config.ModEnabled ~= true or currentFingerprint == nil then
+            return nil
         end
+        return {
+            packId = packId,
+            canonical = currentCanonical,
+            fingerprint = currentFingerprint,
+            hideHashMarker = hideHashMarker == true,
+        }
     end
 
     local function updateHash()
-        local _, fingerprint = configHash.GetConfigHash()
-        currentHash = fingerprint
-        hashDirty = false
-        UpdateModMark()
+        captureHash()
+        combinedMarker.refresh()
     end
 
     local function markHashDirty()
@@ -73,18 +44,17 @@ local function createHud(packId, packIndex, configHash, theme, config, hideHashM
 
     local function setModMarker(enabled)
         if enabled then
-            local _, fingerprint = configHash.GetConfigHash()
-            currentHash = fingerprint
-            hashDirty = false
+            captureHash()
         else
-            currentHash = ""
+            currentCanonical = nil
+            currentFingerprint = nil
             hashDirty = false
         end
-        UpdateModMark()
+        combinedMarker.refresh()
     end
 
     return {
-        install         = defineOverlay,
+        getMarkerContribution = getMarkerContribution,
         setModMarker    = setModMarker,
         markHashDirty   = markHashDirty,
         flushPendingHash = flushPendingHash,

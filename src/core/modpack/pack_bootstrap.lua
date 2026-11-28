@@ -8,6 +8,7 @@ local getLiveModule = deps.getLiveModule
 local profileTools = deps.profileTools
 local constructors = deps.constructors
 local packRegistry = deps.packRegistry
+local combinedMarker = deps.combinedMarker
 local uiSession = deps.uiSession
 local hotkeys = deps.hotkeys
 
@@ -104,8 +105,8 @@ local function createPackOrThrow(packId, config, numProfiles, defaultProfiles, o
 
     moduleRegistry.refresh(opts.moduleOrder)
 
-    local hud = constructors.createHud(packId, packIndex, configHash, theme, config,
-        opts.hideHashMarker == true, overlaySurface)
+    local hud = constructors.createHud(packId, configHash, config,
+        opts.hideHashMarker == true, combinedMarker)
     local ui = constructors.createUI(moduleRegistry, hud, theme, config, packId, windowTitle,
         numProfiles, defaultProfiles, opts.drawPackQuickContent, auditSavedProfiles, overlaySurface)
 
@@ -119,14 +120,6 @@ local function createPackOrThrow(packId, config, numProfiles, defaultProfiles, o
         _index = packIndex,
     }
 
-    local ok, err = xpcall(function()
-        hud.install()
-    end, debug.traceback)
-    if not ok then
-        disposePack(pack)
-        error(err, 0)
-    end
-
     disposePack(existingPack)
 
     if not existingPack then
@@ -134,9 +127,7 @@ local function createPackOrThrow(packId, config, numProfiles, defaultProfiles, o
     end
     packRegistry.packs[packId] = pack
 
-    if config.ModEnabled then
-        hud.setModMarker(true)
-    end
+    hud.setModMarker(config.ModEnabled)
 
     -- Hotkey tie-break follows pack module order; the modpack pushes it down, hotkeys never read packs.
     local orderedGuids = {}

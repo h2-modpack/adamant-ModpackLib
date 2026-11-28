@@ -76,6 +76,20 @@ Always encode `%` before other reserved characters, and decode after splitting
 the canonical string into entries. This keeps persisted string storage values
 safe when they contain hash delimiters.
 
+### HUD Fingerprint
+
+The HUD shows one 12-character fingerprint of the canonical strings of every
+pack whose `ModEnabled` is true:
+
+- one contributing pack: that pack's own fingerprint, the same value its
+  Profiles tab shows
+- several: the fingerprint of each pack's `escapedPackId=canonical`, sorted by
+  pack id and joined with `||`; `||` never occurs inside a canonical string or
+  an escaped pack id
+
+Standalone modules (fallback UI, no coordinated pack) are not part of the
+fingerprint; they show the `Modded` marker instead.
+
 ## Frozen ABI Surface
 
 Treat the following as frozen after release unless you are doing deliberate

@@ -19,7 +19,7 @@ Lib's modpack subsystem owns:
 
 - module discovery
 - config hashing and profile load
-- HUD fingerprint
+- the HUD fingerprint (one Lib-owned marker across every enabled pack)
 - main pack window
 - pack-level enable/disable behavior
 
@@ -124,8 +124,10 @@ Optional `opts` fields:
 - `drawPackQuickContent(ctx)`
   Coordinator-owned Quick Setup content. See [QUICK_SETUP.md](QUICK_SETUP.md).
 - `hideHashMarker`
-  Suppresses the HUD hash marker while keeping the rest of the coordinator
-  surface active.
+  Asks Lib to hide the HUD hash marker while keeping the rest of the
+  coordinator surface active. The marker is shared by every enabled pack and
+  hides only when each of them sets this; the pack still contributes to the
+  fingerprint.
 
 `createPack(...)` validates runtime prerequisites, logs construction failures,
 and returns `false, nil, err` instead of throwing to the coordinator.
@@ -231,7 +233,7 @@ path from its lazy pack creation function.
 
 The coordinator owns creation arguments and re-calls `Modpack.createPack(...)`
 when the coordinator layer reloads. Lib replaces pack state for the same
-`packId` while preserving that pack's stable HUD/index slot.
+`packId` while preserving that pack's stable index slot.
 
 Coordinated module behavior reloads do not rebuild the pack. Instead:
 

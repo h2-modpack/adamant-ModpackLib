@@ -23,6 +23,10 @@ local function UnescapeToken(value)
     end)
 end
 
+function hashCodec.escapeToken(value)
+    return (EscapeToken(value))
+end
+
 function hashCodec.serialize(kv)
     local keys = {}
     for k in pairs(kv) do

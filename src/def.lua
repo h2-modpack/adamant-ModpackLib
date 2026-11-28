@@ -749,7 +749,7 @@ local lib = {}
 ---@class AdamantModpackLib.ModpackOpts
 ---@field moduleOrder? string[] Ordered module ids to pin first in the sidebar.
 ---@field drawPackQuickContent? fun(ctx: AdamantModpackLib.ModpackQuickContentContext) Coordinator-owned Quick Setup renderer.
----@field hideHashMarker? boolean Suppress the HUD hash marker while keeping the coordinator UI active.
+---@field hideHashMarker? boolean Ask to hide the shared HUD hash marker; it hides only when every enabled pack asks, and this pack still contributes.
 
 ---@class AdamantModpackLib.ModpackThemeColors
 ---@field text AdamantModpackLib.Color

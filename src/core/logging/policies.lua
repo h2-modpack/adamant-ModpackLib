@@ -199,10 +199,6 @@ return {
         severity = "error",
         description = "System scopes require a stable owner id.",
     },
-    ["modpack.overlays.invalid_pack"] = {
-        severity = "error",
-        description = "Modpack overlay declarations require a stable pack id.",
-    },
     ["modpack.overlays.invalid_scope"] = {
         severity = "error",
         description = "Modpack overlay declarations require a stable scoped name.",

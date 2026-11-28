@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- modpack: one Lib-owned HUD hash marker shows a combined fingerprint of every enabled pack (a single pack's own fingerprint when it is the only one), directly under the `Modded` marker in `topRightStack`, with a copy under the victory `Modded` label; it replaces the per-pack markers in `middleRightStack`
+- modpack: `hideHashMarker` hides the shared marker only when every enabled pack sets it; a pack that sets it still contributes to the fingerprint
 - overlays: the fallback `Modded` marker draws in `topRightStack`, where the victory `Modded` label draws, instead of at the top of `middleRightStack`
 
 ## [4.5.1] - 2026-11-04

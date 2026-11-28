@@ -198,8 +198,8 @@ That means one coordinated module reload refreshes its live runtime behavior imm
 
 Lib modpack replaces the current pack object when the coordinator calls
 `lib.modpack.createPack(...)` again for the same `packId`. The replacement keeps
-the pack's stable HUD/index slot while rebuilding discovery, HUD, hash, and UI
-state from the current live modules.
+the pack's stable index slot while rebuilding discovery, hash, and UI state from
+the current live modules, then recomputes Lib's combined hash marker.
 
 The coordinator registers GUI callbacks once and those callback closures remain
 valid across reloads by reading the current pack runtime from Lib's hot-reload

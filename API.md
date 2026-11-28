@@ -121,7 +121,10 @@ also supports clearing registration with `nil` config.
 
 - `moduleOrder`: ordered module ids pinned first in the sidebar
 - `drawPackQuickContent(ctx)`: coordinator-owned Quick Setup renderer
-- `hideHashMarker`: hides the HUD hash marker without disabling the pack UI
+- `hideHashMarker`: asks Lib to hide the HUD hash marker without disabling the
+  pack UI. The marker carries one fingerprint of every enabled pack and hides
+  only when every contributing pack sets this; a pack that sets it still
+  contributes to the fingerprint
 
 `createPack(...)` returns `ok, pack, err`. It logs construction failures and
 returns `false, nil, err` instead of throwing to the coordinator.
@@ -824,13 +827,16 @@ their stack positions when HUD-following neighbors hide. This is not a guarantee
 of drawing above fullscreen menus or surviving absent native HUD components.
 Text callbacks may still refresh hidden overlays so they are fresh when shown.
 
-The built-in pack hash and fallback Modded markers use HUD-independent visibility.
-The fallback Modded marker draws in `topRightStack`, at the victory label's
-position; pack hashes draw in `middleRightStack`.
+The built-in hash and fallback Modded markers use HUD-independent visibility.
+Both draw in `topRightStack`: the fallback Modded marker at the victory label's
+position, and Lib's single hash marker (the combined fingerprint of every enabled
+pack; see [HASH_PROFILE_ABI.md](docs/modpack-authors/HASH_PROFILE_ABI.md#hud-fingerprint))
+directly beneath it. Standalone modules are not part of that fingerprint.
 While the victory (RunClear) screen is open, all regular Lib-managed overlays are
-hidden, including hashes and HUD-independent overlays. A single top-right
+hidden, including HUD-independent overlays. A single top-right
 `Modded` label appears above the victory screen if any built-in stamp qualifies
-for display. Normal overlays resume on close. Stamp settings and
+for display, and the hash marker's victory copy sits beneath it in
+`victoryStack`, where the hash marker drew in play. Normal overlays resume on close. Stamp settings and
 configuration-window suppression still apply.
 
 Lib modpack and fallback module UIs use this gate so configuration UI and
@@ -840,9 +846,10 @@ Managed regions (listed as `module.overlays.regions`, a read-only
 `{ [name] = true }` proxy; iterate it with `pairs`, since `next` and `#` do not
 apply):
 - `topRightStack`: a right-anchored stack starting at the position of the
-  victory screen's top-right `Modded` label. The fallback `Modded` marker sits
-  here, so it hands off to the victory label in place when RunClear opens.
-- `middleRightStack`: a right-anchored vertical stack used for pack hash markers and module status text.
+  victory screen's top-right `Modded` label. The fallback `Modded` marker and
+  the hash marker beneath it sit here, so they hand off to the victory label and
+  its hash line in place when RunClear opens.
+- `middleRightStack`: a right-anchored vertical stack used for module status text.
 - `centerLowerStack`: a centered stack in the lower half of the screen.
 - `victoryStack`: a right-anchored stack directly beneath the top-right `Modded`
   label on the victory (RunClear) screen. Lines and tables placed here are

@@ -386,10 +386,12 @@ local createModuleRegistry = import("core/modpack/modules/registry.lua", nil, {
     logging = logging,
 })
 local hashCodec = import("core/modpack/hash/codec.lua")
+local fingerprint = import("core/modpack/hash/fingerprint.lua")
 local createConfigHash = import("core/modpack/hash/config_hash.lua", nil, {
     rom = rom,
     hashCodec = hashCodec,
     logging = logging,
+    fingerprint = fingerprint,
 })
 local createHud = import("core/modpack/hud/runtime.lua")
 local createUI = import("core/modpack/ui/window.lua", nil, {
@@ -427,9 +429,14 @@ local function createTestUI(moduleRegistry, hud, theme, config, packId, windowTi
         drawPackQuickContent, auditSavedProfiles, overlaySurface or ModpackTestApi.createOverlaySurface())
 end
 
-local function createTestHud(packId, packIndex, configHash, theme, config, hideHashMarker, overlaySurface)
-    return createHud(packId, packIndex, configHash, theme, config, hideHashMarker,
-        overlaySurface or ModpackTestApi.createOverlaySurface())
+local function createTestCombinedMarker(overlaySurface, packRegistry)
+    return import("core/modpack/hud/combined_marker.lua", nil, {
+        overlaySurface = overlaySurface,
+        packRegistry = packRegistry,
+        hashCodec = hashCodec,
+        fingerprint = fingerprint,
+        createTheme = createTheme,
+    })()
 end
 
 rawset(ModpackTestApi, "createModuleRegistry", function(packId, testConfig, opts)
@@ -440,7 +447,9 @@ rawset(ModpackTestApi, "createTheme", createTheme)
 rawset(ModpackTestApi, "createConfigHash", function(moduleRegistry, testConfig, packId, storage)
     return createConfigHash(moduleRegistry, testConfig, packId, storage or LibStorage)
 end)
-rawset(ModpackTestApi, "createHud", createTestHud)
+rawset(ModpackTestApi, "createHud", createHud)
+rawset(ModpackTestApi, "createCombinedMarker", createTestCombinedMarker)
+rawset(ModpackTestApi, "fingerprint", fingerprint)
 rawset(ModpackTestApi, "createUI", createTestUI)
 rawset(ModpackTestApi, "logging", logging)
 rawset(ModpackTestApi, "createUIRuntime", function(ctx)
