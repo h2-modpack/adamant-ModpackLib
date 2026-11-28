@@ -254,7 +254,12 @@ function declarationSurface.attach(module, declarations, lifecycle)
             local keyOrAdaptedHandler, adaptedHandler = adaptHookCallback(keyOrHandler, maybeHandler,
                 function(handler)
                     return function(base, ...)
-                        local active = requireActiveContexts(lifecycle, "module.hooks.wrap callback")
+                        -- Lib calls hooked game functions while generations switch, when no
+                        -- generation is active; an inactive module's wrap leaves the call alone.
+                        local active = lifecycle.getActiveContexts()
+                        if not active then
+                            return base(...)
+                        end
                         return handler(active.host, active.runtime, base, ...)
                     end
                 end)
@@ -290,7 +295,11 @@ function declarationSurface.attach(module, declarations, lifecycle)
             local keyOrAdaptedContext, adaptedContext = adaptHookCallback(keyOrContext, maybeContext,
                 function(context)
                     return function(...)
-                        local active = requireActiveContexts(lifecycle, "module.hooks.contextWrap callback")
+                        -- As for wraps: an inactive module establishes no context.
+                        local active = lifecycle.getActiveContexts()
+                        if not active then
+                            return
+                        end
                         local contextSurface, closeContextSurface = hookContext.createSurface()
                         local results = copyArgs(pcall(context, active.host, active.runtime, contextSurface, ...))
                         closeContextSurface()

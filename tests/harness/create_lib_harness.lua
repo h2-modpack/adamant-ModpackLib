@@ -30,6 +30,7 @@ local function createLibHarness(opts)
         chalk = opts.chalk,
         modutilPlugin = opts.modutilPlugin,
         modUtilRuntime = opts.modutil or opts.modUtilRuntime,
+        modUtilWrapMode = opts.modUtilWrapMode,
         CurrentRun = opts.CurrentRun,
         ScreenData = opts.ScreenData,
         HUDScreen = opts.HUDScreen,

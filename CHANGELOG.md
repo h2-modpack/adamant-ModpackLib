@@ -17,6 +17,10 @@ All notable changes to this project will be documented in this file.
 - overlays: the victory label, and with it the mod marker, sits 10 px from the top edge (was 28)
 - modpack: `hideHashMarker` leaves the combined hash off only when every enabled pack sets it; a pack that sets it still contributes to the hash
 
+### Fixed
+
+- module: a module hot reload no longer fails when the module wraps a game function Lib calls while switching generations (such as `Destroy` for overlay components), which left the reloaded module and its hotkeys inactive; a wrap or context wrap of a module that is not active passes the call through
+
 ## [4.5.1] - 2026-11-04
 
 ### Fixed

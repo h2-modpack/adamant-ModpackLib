@@ -246,6 +246,7 @@ Behavior:
 - function overrides dispatch through a stable wrapper
 - omitted wrap and context-wrap registrations become inert
 - omitted override registrations are restored
+- while no generation of the module is active (activation and rollback of a reload, until `module.activate()` returns), a wrap passes the call to `base` and a context wrap establishes no context, because Lib itself calls hooked game functions such as `Destroy` while generations switch
 
 This keeps hot-reloaded logic live without accumulating normal duplicate wrappers.
 

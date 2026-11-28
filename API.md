@@ -775,6 +775,13 @@ end)
 These APIs are only valid before `module.activate()`. Lib-owned ModUtil
 dispatchers are private infrastructure, not a public owner-token surface.
 
+Hook callbacks run only while their module instance is active, from the end of
+`module.activate()` on. Lib itself calls hooked game functions (for example
+`Destroy` for overlay components) while a reload swaps generations; there a wrap
+calls `base(...)` unchanged and a context wrap establishes no context. An
+override has no base to fall back to, so it raises `managed_module.not_activated`
+when called then; do not override a game function Lib calls.
+
 ### Typical module pattern
 
 ```lua

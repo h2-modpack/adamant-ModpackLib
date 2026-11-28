@@ -190,6 +190,7 @@ local function createHarness(opts)
     local rom = opts.rom or {
         ImGui = imgui,
         ImGuiKey = KEY_CODES,
+        game = opts.game,
         gui = {
             is_open = function()
                 return guiState.open
@@ -202,6 +203,7 @@ local function createHarness(opts)
         runtime = opts.runtime,
         config = opts.config or { DebugMode = false },
         nativeConfigRoot = opts.nativeConfigRoot,
+        modUtilWrapMode = opts.modUtilWrapMode,
     })
     h.callbacks = callbacks
     h.imgui = controller
@@ -247,6 +249,9 @@ local function createModule(h, opts)
     end
     if opts.onActivate ~= nil then
         module.onActivate(opts.onActivate)
+    end
+    if opts.declare ~= nil then
+        opts.declare(module)
     end
     local bridge = nil
     if opts.fallbackWindow then
@@ -650,6 +655,107 @@ function TestHotkeys:testFailedActivationRollsBackToPreviousGeneration()
     press(h, "F9")
     lu.assertEquals(firstGen.count, 1)
     lu.assertEquals(secondGen.count, 0)
+end
+
+-- Overlay discards call the game's `Destroy` while generations switch, when no generation's
+-- contexts are active; a module wrap on `Destroy` must leave those calls to the game.
+local function createHudHarness()
+    local hud = { nextId = 100, destroyed = {}, created = 0 }
+    local h = createHarness({
+        modUtilWrapMode = "functional",
+        game = {
+                ScreenData = { HUD = { ComponentData = {} } },
+                HUDScreen = { Components = {} },
+                ShowingCombatUI = true,
+                CreateComponentFromData = function()
+                    hud.nextId = hud.nextId + 1
+                    hud.created = hud.created + 1
+                    return { Id = hud.nextId }
+                end,
+                Destroy = function(args)
+                    hud.destroyed[#hud.destroyed + 1] = args.Id
+                end,
+                ModifyTextBox = function() end,
+                SetAlpha = function() end,
+            InsertGroupInFront = function() end,
+        },
+    })
+    return h, hud
+end
+
+local function createDestroyWrappingModule(h, opts)
+    return createModule(h, {
+        guid = "destroy-wrap-mod",
+        requests = { request("Go", "Go", "F9", opts.onPress) },
+        onActivate = opts.onActivate,
+        declare = function(declared)
+            declared.hooks.wrap("Destroy", function(_, _, base, args)
+                opts.wrapped[#opts.wrapped + 1] = args.Id
+                return base(args)
+            end)
+            declared.overlays.createLine("status", {
+                componentName = "DestroyWrapStatus",
+                region = "middleRightStack",
+            })
+            declared.overlays.onCommit(function(_, _, overlay)
+                overlay.setLine("status", opts.label)
+            end)
+        end,
+    })
+end
+
+function TestHotkeys:testHotReloadSucceedsWhenModuleWrapsDestroy()
+    local h, hud = createHudHarness()
+    local firstGen, secondGen = counter(), counter()
+    local wrapped = {}
+    createDestroyWrappingModule(h, { onPress = firstGen.onPress, wrapped = wrapped, label = "first" })
+    local firstComponent = h.game.HUDScreen.Components.AdamantOverlay_DestroyWrapStatus_text
+    lu.assertNotNil(firstComponent)
+
+    local _, ok, err = createDestroyWrappingModule(h, { onPress = secondGen.onPress, wrapped = wrapped, label = "second" })
+
+    lu.assertTrue(ok, tostring(err))
+    lu.assertEquals(hud.destroyed, { firstComponent.Id })
+    lu.assertEquals(wrapped, {})
+    local secondComponent = h.game.HUDScreen.Components.AdamantOverlay_DestroyWrapStatus_text
+    lu.assertNotNil(secondComponent)
+    lu.assertNotEquals(secondComponent.Id, firstComponent.Id)
+    press(h, "F9")
+    lu.assertEquals(firstGen.count, 0)
+    lu.assertEquals(secondGen.count, 1)
+
+    h.game.Destroy({ Id = 7 })
+    lu.assertEquals(wrapped, { 7 })
+end
+
+function TestHotkeys:testFailedReloadOfModuleWrappingDestroyRollsBackCleanly()
+    local h = createHudHarness()
+    local firstGen, secondGen = counter(), counter()
+    local wrapped = {}
+    createDestroyWrappingModule(h, { onPress = firstGen.onPress, wrapped = wrapped, label = "first" })
+
+    local _, ok, err = createDestroyWrappingModule(h, {
+        onPress = secondGen.onPress,
+        wrapped = wrapped,
+        label = "second",
+        onActivate = function()
+            error("activate boom")
+        end,
+    })
+
+    lu.assertFalse(ok)
+    lu.assertStrContains(err, "activate boom")
+    for _, warning in ipairs(h.warnings) do
+        lu.assertNotStrContains(warning, "activation_rollback_failed")
+    end
+    lu.assertEquals(wrapped, {})
+    lu.assertNotNil(h.game.HUDScreen.Components.AdamantOverlay_DestroyWrapStatus_text)
+    press(h, "F9")
+    lu.assertEquals(firstGen.count, 1)
+    lu.assertEquals(secondGen.count, 0)
+
+    h.game.Destroy({ Id = 7 })
+    lu.assertEquals(wrapped, { 7 })
 end
 
 function TestHotkeys:testSuccessorWithoutRequestsRetiresPreviousInstall()
