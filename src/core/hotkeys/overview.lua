@@ -1,6 +1,6 @@
 -- Lib-owned Hotkeys overview pieces.
--- - `drawAll`: every live Lib module's hotkey requests (conflicts first) and the reserved keys,
---   with the manual reserved-key editor. Drawn as the Hotkeys tab of Lib's settings window.
+-- - `drawAll`: every live Lib module's hotkey requests (conflicts first) and the reserved keys
+--   (Lib's own key, the detected Hell2Modding key), with the manual reserved-key editor. Drawn as the Hotkeys tab of Lib's settings window.
 -- - `drawForOwners`: the same rows filtered to a set of owner ids (a pack's Settings page).
 -- - `drawDetectedKey`: a read-only line for the detected Hell2Modding key, only when one was
 --   detected.
@@ -14,6 +14,7 @@ local drawWidget = deps.drawWidget
 local refForRow = deps.refForRow
 
 local ROW_WIDGET_OPTS = { label = "" }
+local HIDE_OVERLAYS_TEXT = "Lib hide all overlays key: " .. hotkeys.HIDE_OVERLAYS_BINDING .. " (reserved)"
 local PICKER_WIDGET_OPTS = { label = "Reserve", showStatus = false }
 
 local function TextColored(imgui, color, text)
@@ -160,6 +161,7 @@ local function drawAll(ui, colors)
     TextColored(ui, colors.info, "Reserved keys")
     ui.Spacing()
     local reservedKeys = hotkeys.getReserved()
+    ui.Text(HIDE_OVERLAYS_TEXT)
     drawDetected(ui, reservedKeys.detected)
     ui.Spacing()
     drawManualList(ui, reservedKeys.manual)

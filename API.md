@@ -201,16 +201,18 @@ widget (`draw.widgets.hotkey` and `ui.hotkeys.get` do not exist).
 `status(id)` returns `{ state, binding, owner?, reason?, text, detail? }` with
 `state` one of `"active"`, `"conflict"`, `"reserved"`, `"unbound"`,
 `"invalid"`, `"disabled"`; `owner = { moduleName, label }` on conflicts and
-`reason` (`"Hell2Modding overlay"` or `"Lib settings"`) on reserved keys.
+`reason` (`"Lib: hide all overlays"`, `"Hell2Modding overlay"` or
+`"Lib settings"`) on reserved keys.
 `text` is the short inline status (`"Active"`, `"In use by Quick Pause"`, ...);
 `detail` is the tooltip sentence, nil when `text` says it all. Unknown ids
 raise `hotkeys.unknown_request`.
 
 ### Reserved keys
 
-The Hell2Modding overlay key (`gui_toggle` in
-`Hell2Modding-Hell2Modding-Hotkeys.cfg`, ReturnOfModding config folder) and the
-comma-separated Lib config list `ReservedHotkeys` never dispatch. A bare key
+Lib's own `Ctrl+Alt+F1` (hide all overlays), the Hell2Modding overlay key
+(`gui_toggle` in `Hell2Modding-Hell2Modding-Hotkeys.cfg`, ReturnOfModding config
+folder) and the comma-separated Lib config list `ReservedHotkeys` never dispatch
+to a module. A bare key
 reserves every modifier combination; an entry with modifiers reserves exactly
 that binding. Lib's window (`adamant-lib` menu > **Settings**, always shown)
 has a **Hotkeys** tab listing every request across every pack and standalone
@@ -813,13 +815,15 @@ instance for the same module owner id.
 
 Module-scoped retained HUD projections for shared overlay placement.
 
-Overlay visibility has three gates:
+Overlay visibility has four gates:
 - Lib follows `ShowingCombatUI` by default. A line, table or rows element can set
   `hudVisibility = "independent"` to ignore this gate; omitted or `"follow"`
   preserves existing behavior.
 - Each overlay can also provide its own `visible` boolean or callback.
 - Lib-hosted ImGui configuration windows acquire a UI suppression token while
   open. Any active token hides the entire overlay layer until released.
+- Lib's developer hotkey `Ctrl+Alt+F1` hides the entire overlay layer until
+  pressed again or the game restarts (a Lib reload keeps it).
 
 HUD-independent overlays still respect their own visibility and configuration
 UI suppression. They share normal component ownership and cleanup, and retain

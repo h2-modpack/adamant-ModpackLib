@@ -163,6 +163,8 @@ Overlay visibility has multiple gates:
   while the combat HUD is hidden. This does not bypass the gates below.
 - Each overlay can provide its own `visible` boolean or callback.
 - Lib modpack and fallback configuration UI suppress the entire overlay layer while open.
+- Lib's developer hotkey `Ctrl+Alt+F1` hides the entire overlay layer until pressed again or the
+  game restarts.
 
 Module code does not call suppression APIs directly. Lib modpack and fallback UI
 windows acquire and release suppression through their runtime facades while

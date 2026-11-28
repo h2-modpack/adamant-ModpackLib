@@ -2,7 +2,7 @@
 --
 -- Modules request hotkeys at declaration; activation installs each module's requests through a
 -- receipt. Lib owns the binding storage, decides which request owns each key, and dispatches presses
--- to active owners only.
+-- to active owners only. The same tick fires Lib's own fixed key (reserved, so no module owns it).
 
 local deps = ...
 
@@ -12,6 +12,7 @@ local rom = deps.rom
 local libConfig = deps.libConfig
 local bindings = deps.bindings
 local anchor = deps.hotkeyRegistry
+local toggleAllOverlaysHidden = deps.toggleAllOverlaysHidden
 
 local resolution = import('core/hotkeys/resolution.lua', nil, {
     bindings = bindings,
@@ -37,6 +38,9 @@ anchor.revision = anchor.revision or 0
 local installs = anchor.installs
 
 local hotkeys = {}
+
+-- Lib's own fixed key (hide all overlays); reserved for every module.
+hotkeys.HIDE_OVERLAYS_BINDING = reserved.HIDE_OVERLAYS_BINDING
 
 local REQUEST_KEY_SEPARATOR = "\n"
 local MODIFIER_KEY_NAMES = {
@@ -252,6 +256,21 @@ local function buildDispatch(entry)
     }
 end
 
+local function buildLibDispatch(binding, onPress)
+    local parsed = bindings.parse(binding)
+    local keyCode = resolveKeyCode(parsed.key)
+    if keyCode == nil then
+        return nil
+    end
+    return {
+        keyCode = keyCode,
+        ctrl = parsed.ctrl,
+        shift = parsed.shift,
+        alt = parsed.alt,
+        onPress = onPress,
+    }
+end
+
 local function resolveView()
     local entries = view.entries
     local inputs = {}
@@ -264,7 +283,9 @@ local function resolveView()
     end
     local results = resolution.resolve(inputs, anchor.owners, view.reservedMap)
 
-    local dispatchList = {}
+    local dispatchList = {
+        buildLibDispatch(reserved.HIDE_OVERLAYS_BINDING, toggleAllOverlaysHidden),
+    }
     local conflictRows = {}
     local otherRows = {}
     local disabledRows = {}
@@ -370,6 +391,14 @@ local function anyDown(imgui, codes)
     return false
 end
 
+local function pressLib(dispatch)
+    local ok, err = pcall(dispatch.onPress)
+    if not ok then
+        logging.violate("hotkeys.on_press_failed", "Lib hotkey %s failed: %s",
+            reserved.HIDE_OVERLAYS_BINDING, tostring(err))
+    end
+end
+
 local function press(entry)
     local install = entry.install
     local request = entry.request
@@ -401,7 +430,11 @@ local function dispatchFrame()
                 modifiersRead = true
             end
             if dispatch.ctrl == ctrl and dispatch.shift == shift and dispatch.alt == alt then
-                press(dispatch.entry)
+                if dispatch.entry ~= nil then
+                    press(dispatch.entry)
+                else
+                    pressLib(dispatch)
+                end
             end
         end
     end

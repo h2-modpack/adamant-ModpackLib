@@ -46,6 +46,7 @@ local renderer = import('core/overlays/renderer.lua', nil, {
     }),
 })
 local suppressForUi = suppression.bindSuppressForUi(renderer.refreshAll)
+local setAllHidden = suppression.bindSetAllHidden(renderer.refreshAll)
 
 local declarations = import('core/overlays/declarations.lua', nil, {
     logging = deps.logging,
@@ -83,6 +84,9 @@ return {
     service = {
         install = ownerInstall.install,
         suppressForUi = suppressForUi,
+        -- Lib's fixed hide-all-overlays hotkey (core/hotkeys/reserved.lua).
+        areAllHidden = suppression.areAllHidden,
+        setAllHidden = setAllHidden,
         -- Internal API: dispatch overlay projections after settings commit.
         dispatchCommit = retained.dispatchCommit,
     },

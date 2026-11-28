@@ -130,6 +130,9 @@ local hotkeys = import('core/hotkeys/00_init.lua', nil, {
     libConfig = deps.config,
     bindings = hotkeyBindings,
     hotkeyRegistry = registry.hotkeys,
+    toggleAllOverlaysHidden = function()
+        overlays.setAllHidden(not overlays.areAllHidden())
+    end,
 })
 local statusColors = import('core/ui/status_colors.lua')
 local hotkeyWidget = import('core/hotkeys/widget.lua', nil, {

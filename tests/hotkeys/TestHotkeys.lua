@@ -776,12 +776,47 @@ function TestHotkeys:testTickDispatchesOnlyActiveOwnersOfEnabledModulesOnRuntime
     lu.assertIs(owner.runtime, record.runtime)
 end
 
-function TestHotkeys:testTickPollsNothingWithoutActiveBindings()
+function TestHotkeys:testTickPollsOnlyLibKeyWithoutActiveBindings()
     local h = createHarness()
     createModule(h, { guid = "idle-mod", requests = { request("Go", "Go", nil, function() end) } })
     tick(h)
     tick(h)
-    lu.assertEquals(h.imgui.input.pressedCalls, 0)
+    lu.assertEquals(h.imgui.input.pressedCalls, 2)
+end
+
+function TestHotkeys:testCtrlAltF1TogglesHidingEveryLibOverlay()
+    local h = createHarness()
+    local overlays = h.imports["core/overlays/00_init.lua"].service
+    lu.assertFalse(overlays.areAllHidden())
+
+    press(h, "F1")
+    press(h, "F1", { "LeftCtrl" })
+    press(h, "F1", { "LeftCtrl", "LeftShift", "LeftAlt" })
+    lu.assertFalse(overlays.areAllHidden())
+
+    press(h, "F1", { "LeftCtrl", "LeftAlt" })
+    lu.assertTrue(overlays.areAllHidden())
+    press(h, "F1", { "RightCtrl", "RightAlt" })
+    lu.assertFalse(overlays.areAllHidden())
+
+    -- Like module hotkeys, nothing fires while the Hell2Modding overlay is open.
+    h.guiState.open = true
+    press(h, "F1", { "LeftCtrl", "LeftAlt" })
+    lu.assertFalse(overlays.areAllHidden())
+end
+
+function TestHotkeys:testModuleRequestOnCtrlAltF1IsReservedForLib()
+    local h = createHarness()
+    local calls = counter()
+    createModule(h, { guid = "a-mod", requests = { request("Go", "Go", "Ctrl+Alt+F1", calls.onPress) } })
+
+    local reservedStatus = status(h, "a-mod", "Go")
+    lu.assertEquals(reservedStatus.state, "reserved")
+    lu.assertEquals(reservedStatus.text, "Reserved (Lib: hide all overlays)")
+
+    press(h, "F1", { "LeftCtrl", "LeftAlt" })
+    lu.assertEquals(calls.count, 0)
+    lu.assertTrue(h.imports["core/overlays/00_init.lua"].service.areAllHidden())
 end
 
 function TestHotkeys:testOnPressErrorIsReportedOncePerBinding()
@@ -1191,7 +1226,9 @@ function TestHotkeys:testOverviewEditsManualReservedList()
     local drawOverview = createOverview(h)
 
     drawOverview()
-    lu.assertTrue(table.concat(h.imgui.drawn.texts, "|"):find("Hell2Modding overlay key: not detected", 1, true) ~= nil)
+    local texts = table.concat(h.imgui.drawn.texts, "|")
+    lu.assertStrContains(texts, "Lib hide all overlays key: Ctrl+Alt+F1 (reserved)")
+    lu.assertStrContains(texts, "Hell2Modding overlay key: not detected")
 
     -- Pick Shift+F2 in the add picker, then press Add.
     local pickerKeyCombo, pickerModifierCombo

@@ -1,5 +1,6 @@
--- Reserved hotkey sources: the Hell2Modding overlay key read from its hotkey config file, and the
--- manual list kept in Lib config. This file owns both external translation boundaries.
+-- Reserved hotkey sources: Lib's own fixed key, the Hell2Modding overlay key read from its hotkey
+-- config file, and the manual list kept in Lib config. This file owns both external translation
+-- boundaries.
 
 local deps = ...
 
@@ -11,6 +12,10 @@ local reserved = {}
 reserved.HELL2MODDING_CONFIG_FILE = "Hell2Modding-Hell2Modding-Hotkeys.cfg"
 reserved.HELL2MODDING_REASON = "Hell2Modding overlay"
 reserved.MANUAL_REASON = "Lib settings"
+
+-- Lib's fixed developer key: toggles hiding every Lib overlay (clean screenshots, testing).
+reserved.HIDE_OVERLAYS_BINDING = "Ctrl+Alt+F1"
+reserved.HIDE_OVERLAYS_REASON = "Lib: hide all overlays"
 
 local function trim(text)
     return (string.gsub(text, "^%s*(.-)%s*$", "%1"))
@@ -115,11 +120,6 @@ function reserved.formatManualList(list)
     return table.concat(list, ",")
 end
 
----Builds the reserved binding map (binding -> reason) from both sources. Manual entries that are not
----valid bindings are ignored here.
----@param detected AdamantModpackLib.HotkeyDetectedReserve?
----@param manualList string[]
----@return table<string, string>
 -- Every modifier prefix a binding can carry, including Ctrl+Shift+Alt.
 local ALL_PREFIXES = { "Ctrl+Shift+Alt+" }
 for _, choice in ipairs(bindings.MODIFIER_CHOICES) do
@@ -144,8 +144,15 @@ local function reserveEntry(map, entry, reason)
     end
 end
 
+---Builds the reserved binding map (binding -> reason) from Lib's fixed key and both sources. Manual
+---entries that are not valid bindings are ignored here.
+---@param detected AdamantModpackLib.HotkeyDetectedReserve?
+---@param manualList string[]
+---@return table<string, string>
 function reserved.buildMap(detected, manualList)
-    local map = {}
+    local map = {
+        [reserved.HIDE_OVERLAYS_BINDING] = reserved.HIDE_OVERLAYS_REASON,
+    }
     if detected ~= nil and detected.binding ~= nil then
         reserveEntry(map, detected.binding, reserved.HELL2MODDING_REASON)
     end

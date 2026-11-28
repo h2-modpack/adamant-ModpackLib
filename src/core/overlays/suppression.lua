@@ -1,12 +1,33 @@
 local deps = ...
 
 -- Global overlay visibility gate. UI suppression is global because foreground configuration
--- UI and gameplay overlays should not compete for screen space.
+-- UI and gameplay overlays should not compete for screen space. Lib's hide-all-overlays hotkey
+-- closes the same gate for clean screenshots and testing.
 local overlayRegistry = deps.state
 local suppression = {}
 
 function suppression.isUiSuppressed()
-    return next(overlayRegistry.uiSuppressors) ~= nil
+    return overlayRegistry.allHidden or next(overlayRegistry.uiSuppressors) ~= nil
+end
+
+function suppression.areAllHidden()
+    return overlayRegistry.allHidden
+end
+
+--- Binds hide-all-overlays to the renderer refresh that applies a gate change.
+---@param refreshAll fun()
+---@return fun(hidden: boolean) setAllHidden
+function suppression.bindSetAllHidden(refreshAll)
+    return function(hidden)
+        if overlayRegistry.allHidden == hidden then
+            return
+        end
+        local wasSuppressed = suppression.isUiSuppressed()
+        overlayRegistry.allHidden = hidden
+        if suppression.isUiSuppressed() ~= wasSuppressed then
+            refreshAll()
+        end
+    end
 end
 
 --- Binds token-based suppression to the renderer refresh that applies a gate change.

@@ -288,6 +288,7 @@ function TestMainBoot.testLibWindowDebugTabTogglesLibConfig()
     h.menuCallbacks[1]()
     h.imguiCallbacks[1]()
 
+    -- Hiding all overlays is a hotkey only; the Debug tab has no checkbox for it.
     lu.assertEquals(calls.checkboxes, {
         { label = "Lib Policy Debug", current = false },
         { label = "Config Backend Diagnostics", current = false },

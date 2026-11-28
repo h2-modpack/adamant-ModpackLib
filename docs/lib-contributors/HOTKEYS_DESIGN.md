@@ -64,7 +64,8 @@ tooltip:
 | `invalid` | `Invalid` | `'ctrl+f5' is not a valid hotkey; pick a key to replace it.` |
 | `disabled` | `Module disabled` | `This binding is inactive while the module is disabled.` |
 
-Reserved reasons are `"Hell2Modding overlay"` (detected) and `"Lib settings"` (manual list).
+Reserved reasons are `"Lib: hide all overlays"` (Lib's own key), `"Hell2Modding overlay"`
+(detected) and `"Lib settings"` (manual list).
 
 ## Bindings
 
@@ -92,6 +93,9 @@ Only active bindings dispatch, so one key never fires two actions.
 
 ## Reserved keys
 
+- Lib's own: `Ctrl+Alt+F1` toggles hiding every Lib overlay (developer screenshots and testing).
+  It is a fixed constant in `reserved.lua`, fires from the same tick as module hotkeys (ImGui key
+  state, not a Hell2Modding keybind), and has no UI toggle.
 - Auto-detected: Hell2Modding's overlay key, read from `gui_toggle` in
   `Hell2Modding-Hell2Modding-Hotkeys.cfg` (TOML) in the profile config folder. Values are VK names
   (`VK_F1`, `VK_INSERT`) or a key character; Lib maps the ones it can express and ignores the rest.
@@ -130,7 +134,7 @@ window.
 packs; its **Settings** item opens the `adamant-lib` window. Its **Hotkeys** tab draws
 `overview.drawAll`: one row per request across every live module in every pack and standalone,
 conflicts first, disabled modules last, a separator between modules, then the reserved keys
-(detected Hell2Modding key, Detect again, manual list editor). This is the only reserved-key
+(Lib's own key, detected Hell2Modding key, Detect again, manual list editor). This is the only reserved-key
 editor. Its **Debug** tab holds Lib Policy Debug and the Lib diagnostics toggles. The ImGui
 callback is registered once per process (`registry.ui.libWindowRegistered`) and late-reads
 `registry.ui.renderLibWindow`, which every import overwrites.

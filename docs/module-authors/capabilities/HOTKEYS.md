@@ -118,13 +118,14 @@ Returns:
 | --- | --- | --- |
 | `active` | this request owns the key and fires | `Active` |
 | `conflict` | another request owns the key; this binding is inactive | `In use by <module>` |
-| `reserved` | the key is the Hell2Modding overlay key or in Lib's reserved list | `Reserved (<reason>)` |
+| `reserved` | the key is Lib's own key, the Hell2Modding overlay key, or in Lib's reserved list | `Reserved (<reason>)` |
 | `unbound` | no binding | `Not set` |
 | `invalid` | the stored binding is not a valid binding | `Invalid` |
 | `disabled` | the module is disabled, so the request is not a candidate | `Module disabled` |
 
 `detail` is set for `conflict`, `reserved`, `invalid`, and `disabled`.
-`reason` is `"Hell2Modding overlay"` or `"Lib settings"` (the manual list).
+`reason` is `"Lib: hide all overlays"`, `"Hell2Modding overlay"`, or
+`"Lib settings"` (the manual list).
 
 The status table is replaced only when its contents change. Unknown ids raise
 `hotkeys.unknown_request`.
@@ -143,6 +144,8 @@ The status table is replaced only when its contents change. Unknown ids raise
 
 ## Reserved keys
 
+- `Ctrl+Alt+F1` is Lib's own developer key: it hides every Lib overlay until
+  pressed again or the game restarts.
 - Hell2Modding's overlay key is read from `gui_toggle` in
   `Hell2Modding-Hell2Modding-Hotkeys.cfg` in the ReturnOfModding config folder.
   `VK_F1`-`VK_F12` reserve that F-key under every modifier combination

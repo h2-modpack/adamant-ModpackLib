@@ -292,3 +292,40 @@ function TestOverlays:testUiSuppressionTokenGloballyHidesAndRestoresRetainedOver
     secondToken.release()
     lu.assertFalse(self.h.harness.imports["core/overlays/suppression.lua"].isUiSuppressed())
 end
+
+function TestOverlays:testHideAllOverlaysClosesTheSuppressionGateUntilCleared()
+    local alphas = {}
+    self.h.game.setAlpha = function(args)
+        alphas[#alphas + 1] = args
+    end
+
+    self.h.createSystem("test.overlay.hideall").overlays.define(function(overlays)
+        overlays.createLine("line", {
+            componentName = "HiddenOverlay",
+            region = "middleRightStack",
+            minWidth = 80,
+            hudVisibility = "independent",
+        })
+        overlays.onCommit(function(overlay)
+            overlay.setLine("line", "Visible")
+            overlay.refresh("line")
+        end)
+    end)
+    local suppression = self.h.harness.imports["core/overlays/suppression.lua"]
+
+    self.h.overlays.setAllHidden(true)
+    lu.assertTrue(self.h.overlays.areAllHidden())
+    lu.assertTrue(suppression.isUiSuppressed())
+    lu.assertEquals(alphas[#alphas].Fraction, 0.0)
+
+    -- A config window opening and closing meanwhile does not bring overlays back.
+    local token = self.h.overlays.suppressForUi()
+    token.release()
+    lu.assertTrue(suppression.isUiSuppressed())
+    lu.assertEquals(alphas[#alphas].Fraction, 0.0)
+
+    self.h.overlays.setAllHidden(false)
+    lu.assertFalse(self.h.overlays.areAllHidden())
+    lu.assertFalse(suppression.isUiSuppressed())
+    lu.assertEquals(alphas[#alphas].Fraction, 1.0)
+end
