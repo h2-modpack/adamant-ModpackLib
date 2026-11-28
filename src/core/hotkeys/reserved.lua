@@ -14,7 +14,7 @@ reserved.HELL2MODDING_REASON = "Hell2Modding overlay"
 reserved.MANUAL_REASON = "Lib settings"
 
 -- Lib's fixed developer key: toggles hiding every Lib overlay (clean screenshots, testing).
-reserved.HIDE_OVERLAYS_BINDING = "Ctrl+Alt+F1"
+reserved.HIDE_OVERLAYS_BINDING = "Ctrl+Alt+F10"
 reserved.HIDE_OVERLAYS_REASON = "Lib: hide all overlays"
 
 local function trim(text)

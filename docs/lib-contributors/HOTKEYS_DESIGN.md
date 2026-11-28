@@ -93,7 +93,7 @@ Only active bindings dispatch, so one key never fires two actions.
 
 ## Reserved keys
 
-- Lib's own: `Ctrl+Alt+F1` toggles hiding every Lib overlay (developer screenshots and testing).
+- Lib's own: `Ctrl+Alt+F10` toggles hiding every Lib overlay (developer screenshots and testing).
   It is a fixed constant in `reserved.lua`, fires from the same tick as module hotkeys (ImGui key
   state, not a Hell2Modding keybind), and has no UI toggle.
 - Auto-detected: Hell2Modding's overlay key, read from `gui_toggle` in

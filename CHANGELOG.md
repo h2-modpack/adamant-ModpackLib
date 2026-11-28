@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
 - overlays: add the `topRightStack` region at the victory label's position
-- overlays: developer hotkey `Ctrl+Alt+F1` hides every Lib overlay until pressed again or the game restarts; the key is reserved for Lib
+- overlays: developer hotkey `Ctrl+Alt+F10` hides every Lib overlay until pressed again or the game restarts; the key is reserved for Lib
 
 ### Changed
 

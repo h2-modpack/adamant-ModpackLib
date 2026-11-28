@@ -209,7 +209,7 @@ raise `hotkeys.unknown_request`.
 
 ### Reserved keys
 
-Lib's own `Ctrl+Alt+F1` (hide all overlays), the Hell2Modding overlay key
+Lib's own `Ctrl+Alt+F10` (hide all overlays), the Hell2Modding overlay key
 (`gui_toggle` in `Hell2Modding-Hell2Modding-Hotkeys.cfg`, ReturnOfModding config
 folder) and the comma-separated Lib config list `ReservedHotkeys` never dispatch
 to a module. A bare key
@@ -822,7 +822,7 @@ Overlay visibility has four gates:
 - Each overlay can also provide its own `visible` boolean or callback.
 - Lib-hosted ImGui configuration windows acquire a UI suppression token while
   open. Any active token hides the entire overlay layer until released.
-- Lib's developer hotkey `Ctrl+Alt+F1` hides the entire overlay layer until
+- Lib's developer hotkey `Ctrl+Alt+F10` hides the entire overlay layer until
   pressed again or the game restarts (a Lib reload keeps it).
 
 HUD-independent overlays still respect their own visibility and configuration
