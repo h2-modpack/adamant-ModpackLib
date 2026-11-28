@@ -145,7 +145,7 @@ function TestOverlays_Retained:testVictoryUsesOneDedicatedStampAndRestoresRegula
     local layout = self.h.game.screenData.HUD.ComponentData.AdamantVictoryStamp
     lu.assertEquals(layout.GroupName, "AdamantVictoryStamp")
     lu.assertEquals(layout.RightOffset, 24)
-    lu.assertEquals(layout.Y, 28)
+    lu.assertEquals(layout.Y, 16)
     local firstVictory = victory().Id
     for _, name in ipairs({ "VictoryOrdinary", "VictoryPersistent", "VictoryTable_1", "OtherSystem" }) do
         lu.assertEquals(alpha[id(name)], 0)
@@ -253,8 +253,8 @@ function TestOverlays_Retained:testVictoryStackRowsFollowStampEligibility()
     lu.assertEquals(alpha[id("StackRegular")], 0)
     local componentData = self.h.game.screenData.HUD.ComponentData
     local stampLayout = componentData.AdamantVictoryStamp
-    lu.assertEquals(stampLayout.Y, 28)
-    local expectedY = { 28 + 28 + 4, 28 + 28 + 4 + 32, 28 + 28 + 4 + 64 }
+    lu.assertEquals(stampLayout.Y, 16)
+    local expectedY = { 16 + 28 + 4, 16 + 28 + 4 + 32, 16 + 28 + 4 + 64 }
     for index, name in ipairs(stackNames) do
         local layout = componentData["AdamantOverlay_" .. name .. "_text"]
         lu.assertEquals(layout.GroupName, "AdamantVictoryStamp", name)

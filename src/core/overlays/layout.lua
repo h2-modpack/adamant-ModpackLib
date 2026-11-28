@@ -12,7 +12,7 @@ local VICTORY_ROW_HEIGHT = 28
 local VICTORY_ROW_GAP = 4
 
 layout.VICTORY_REGION = "victoryStack"
-layout.VICTORY_STAMP_LAYOUT = { Anchor = "right", RightOffset = 24, Y = 28, GroupName = VICTORY_STAMP_GROUP }
+layout.VICTORY_STAMP_LAYOUT = { Anchor = "right", RightOffset = 24, Y = 16, GroupName = VICTORY_STAMP_GROUP }
 
 -- HUD groups inserted in front of a game group when one of their components is created.
 layout.GROUP_DESTINATIONS = {
