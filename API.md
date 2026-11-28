@@ -825,6 +825,8 @@ of drawing above fullscreen menus or surviving absent native HUD components.
 Text callbacks may still refresh hidden overlays so they are fresh when shown.
 
 The built-in pack hash and fallback Modded markers use HUD-independent visibility.
+The fallback Modded marker draws in `topRightStack`, at the victory label's
+position; pack hashes draw in `middleRightStack`.
 While the victory (RunClear) screen is open, all regular Lib-managed overlays are
 hidden, including hashes and HUD-independent overlays. A single top-right
 `Modded` label appears above the victory screen if any built-in stamp qualifies
@@ -837,7 +839,10 @@ gameplay overlays are mutually exclusive on screen.
 Managed regions (listed as `module.overlays.regions`, a read-only
 `{ [name] = true }` proxy; iterate it with `pairs`, since `next` and `#` do not
 apply):
-- `middleRightStack`: a right-anchored vertical stack used for pack markers and module status text.
+- `topRightStack`: a right-anchored stack starting at the position of the
+  victory screen's top-right `Modded` label. The fallback `Modded` marker sits
+  here, so it hands off to the victory label in place when RunClear opens.
+- `middleRightStack`: a right-anchored vertical stack used for pack hash markers and module status text.
 - `centerLowerStack`: a centered stack in the lower half of the screen.
 - `victoryStack`: a right-anchored stack directly beneath the top-right `Modded`
   label on the victory (RunClear) screen. Lines and tables placed here are

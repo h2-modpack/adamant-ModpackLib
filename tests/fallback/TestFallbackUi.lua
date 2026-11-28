@@ -548,6 +548,9 @@ function TestFallbackUi:testFallbackMarkerShowsWhenFallbackRuntimeIsUncoordinate
     lu.assertEquals(markerElement.hudVisibility, "independent")
     lu.assertTrue(markerElement.isStamp)
     lu.assertTrue(row.visible())
+    -- Drawn where the RunClear Modded stamp draws.
+    lu.assertEquals(markerElement.layout.RightOffset, 24)
+    lu.assertEquals(markerElement.layout.Y, 28)
 end
 
 function TestFallbackUi:testFallbackMarkerShowsWhenAnyFallbackRuntimeIsUncoordinated()

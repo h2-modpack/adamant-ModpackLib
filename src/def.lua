@@ -983,6 +983,7 @@ local lib = {}
 ---| AdamantModpackLib.SystemRetainedOverlayVisibleCallback
 
 ---@alias AdamantModpackLib.RetainedOverlayRegion
+---| "topRightStack"
 ---| "middleRightStack"
 ---| "centerLowerStack"
 ---| "victoryStack"

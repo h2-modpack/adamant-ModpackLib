@@ -7,6 +7,11 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
+- overlays: add the `topRightStack` region at the victory `Modded` label's position
+
+### Changed
+
+- overlays: the fallback `Modded` marker draws in `topRightStack`, where the victory `Modded` label draws, instead of at the top of `middleRightStack`
 
 ## [4.5.1] - 2026-11-04
 

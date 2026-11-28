@@ -20,6 +20,18 @@ layout.GROUP_DESTINATIONS = {
 }
 
 layout.REGIONS = {
+    -- Starts where the RunClear Modded stamp draws, so the in-run Modded marker hands off in place.
+    topRightStack = {
+        anchor = "right",
+        RightOffset = layout.VICTORY_STAMP_LAYOUT.RightOffset,
+        Y = layout.VICTORY_STAMP_LAYOUT.Y,
+        itemHeight = VICTORY_ROW_HEIGHT,
+        gap = VICTORY_ROW_GAP,
+        groupGap = 12,
+        justification = "Right",
+        verticalJustification = "Top",
+        fontSize = 18,
+    },
     middleRightStack = {
         anchor = "right",
         RightOffset = 10,

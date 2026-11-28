@@ -2,7 +2,7 @@ local createLibHarness = require("tests/harness/create_lib_harness")
 
 local PLUGIN_GUID = "test-fallback-ui-module"
 local FALLBACK_OWNER = "adamant-lib.fallback-hud"
-local FALLBACK_ROW_KEY = "middleRightStack\0" .. FALLBACK_OWNER .. ":marker"
+local FALLBACK_ROW_KEY = "topRightStack\0" .. FALLBACK_OWNER .. ":marker"
 
 local function createGameState(opts)
     opts = opts or {}

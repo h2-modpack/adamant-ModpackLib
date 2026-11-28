@@ -41,7 +41,7 @@ function fallbackHud.createMarker()
         overlay.createStamp("marker", {
             hudVisibility = "independent",
             componentName = "ModpackMark_FallbackUi",
-            region = "middleRightStack",
+            region = "topRightStack",
             order = system.overlays.order.system,
             visible = shouldShowFallbackMarker,
             minWidth = 80,
