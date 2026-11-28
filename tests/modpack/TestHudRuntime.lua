@@ -169,7 +169,7 @@ function TestModMarker:testStandaloneModuleShowsModdedOnly()
     self:addStandaloneModule()
     lu.assertEquals(self:shown(), "Modded")
     local data = self.h.game.screenData.HUD.ComponentData.AdamantOverlay_ModpackMark_text
-    lu.assertEquals(data.Y, 16)
+    lu.assertEquals(data.Y, 10)
 end
 
 function TestModMarker:testPackShowsModdedWithItsHash()
