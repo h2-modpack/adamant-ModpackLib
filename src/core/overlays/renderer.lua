@@ -37,7 +37,8 @@ local function resolveText(entry)
     return tostring(resolveValue(entry.text) or "")
 end
 
--- The first visible stamp by order then id, whose text the victory label repeats.
+-- The first visible stamp by order then id, whose text the victory label repeats. Stamps are
+-- system-only and the Lib mod marker is the only one, so the label is exactly the marker's line.
 local function findVisibleStamp()
     local found = nil
     for _, entry in pairs(rendererState.textElements) do

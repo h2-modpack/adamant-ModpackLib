@@ -17,6 +17,8 @@ local modMarker = {}
 -- Import-local on purpose: a Lib re-import redefines the marker once, and the system
 -- overlay define replaces the previous import's marker for the marker owner.
 local markerDefined = false
+-- Read fresh on every commit: a pack created before a Lib reload refreshes through its old
+-- import, whose dispatch runs this live import's commit.
 local hashText = ""
 
 local function isRuntimeUncoordinated(activeRuntime)
@@ -45,9 +47,8 @@ local function markerText()
     return MARKER_TEXT .. HASH_SEPARATOR .. hashText
 end
 
---- Re-reads the combined pack hash and re-projects the marker.
+--- Re-projects the marker, re-reading the combined pack hash.
 function modMarker.refresh()
-    hashText = readHash()
     overlays.dispatchCommit(MARKER_OWNER, {})
 end
 
@@ -56,7 +57,6 @@ function modMarker.createMarker()
         return
     end
     markerDefined = true
-    hashText = readHash()
     local system = createSystem(MARKER_OWNER)
     system.overlays.define(function(overlay)
         overlay.createStamp("marker", {
@@ -68,6 +68,7 @@ function modMarker.createMarker()
             minWidth = 80,
         })
         overlay.onCommit(function(retained)
+            hashText = readHash()
             retained.setLine("marker", markerText())
             retained.refresh("marker")
         end)

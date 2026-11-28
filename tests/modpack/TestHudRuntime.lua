@@ -212,3 +212,55 @@ function TestModMarker:testVictoryLabelRepeatsTheLineInPlace()
     self:setRunClear(true)
     lu.assertNil(self:victoryText())
 end
+
+function TestModMarker:testModuleLineNeverBecomesTheVictoryLabel()
+    local host, author = self.h.createModuleWithOverlays("test.marker.module", function(overlays)
+        lu.assertNil(overlays.createStamp)
+        overlays.createLine("status", { componentName = "MarkerModuleStatus", region = "topRightStack",
+            hudVisibility = "independent", columns = { { key = "text" } } })
+        overlays.onCommit(function(_, _, ctx)
+            ctx.setLine("status", { text = "Quick Pause on" })
+            ctx.refreshOwned()
+        end)
+    end)
+    lu.assertTrue(author.activate())
+    self.h.overlays.dispatchCommit(host, {})
+
+    addPack(self.packs, self.marker, "alpha", { canonical = "_v=3|A=1" }, true)
+    self:setRunClear(true)
+    lu.assertNil(self:victoryText())
+    self:setRunClear(false)
+
+    addPack(self.packs, self.marker, "beta", { canonical = "_v=3|B=2" })
+    local line = self:shown()
+    lu.assertEquals(line, "Modded" .. SEPARATOR .. combined("alpha=_v=3|A=1", "beta=_v=3|B=2"))
+    self:setRunClear(true)
+    lu.assertEquals(self:victoryText(), line)
+end
+
+function TestModMarker:testPackFromBeforeALibReloadUpdatesTheLiveMarker()
+    local staleMarker = self.marker
+    addPack(self.packs, staleMarker, "alpha", { canonical = "_v=3|A=1" })
+    local base = self.h.harness
+    local liveMarker = base.import('core/mod_marker.lua', nil, {
+        coordination = base.coordinator,
+        overlays = base.overlays,
+        createSystem = base.createSystem,
+        fallbackRegistry = base.registry.fallback,
+        readHash = function()
+            return ModpackTestApi.readCombinedHash(base.registry.modpacks)
+        end,
+    })
+    liveMarker.createMarker()
+    lu.assertEquals(self:shown(), "Modded" .. SEPARATOR .. fingerprint("_v=3|A=1"))
+
+    self.packs.packs.alpha = nil
+    self.packs.packList[1] = nil
+    local state = { canonical = "_v=3|A=7" }
+    local hud = addPack(self.packs, staleMarker, "alpha", state)
+    lu.assertEquals(self:shown(), "Modded" .. SEPARATOR .. fingerprint("_v=3|A=7"))
+
+    state.canonical = "_v=3|A=9"
+    hud.updateHash()
+    lu.assertEquals(self:shown(), "Modded" .. SEPARATOR .. fingerprint("_v=3|A=9"))
+end
