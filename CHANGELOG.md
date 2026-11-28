@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-11-28
+
+### Added
+
+- overlays: move the hide-overlays developer hotkey to Ctrl+Alt+F10 (
+7f63c6)
+- overlays: hide every Lib overlay with a developer hotkey (
+d5a266)
+- overlays: sit the Modded line 10 px from the top edge (
+18f3cd)
+- overlays: show the combined pack hash on one Modded marker line (
+42cbac)
+- modpack: show one combined hash marker for every enabled pack (
+7e7fd0)
+- overlays: raise the Modded stamp closer to the top edge (
+4cdb36)
+- overlays: draw the fallback Modded marker at the victory stamp position (
+3affdc)
+- overlays: add an icon segment offset for padded icon frames (
+accce0)
+- overlays: add segment rows of text and inline icons (
+f1cee2)
+
+### Fixed
+
+- module: pass hooked game calls through while no module generation is active (
+5db598)
+- overlays: read the combined hash on every marker commit so a pack from before a Lib reload updates the live marker (
+1b5622)
+
+### Documentation
+
+- describe the victory label position and the reserved Lib hotkey; cover the Lib hotkey failures (
+bdb4f7)
+
 ### Added
 
 - overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
