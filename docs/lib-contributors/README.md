@@ -55,7 +55,7 @@ receive an explicit `ownerId` from the managed system scope.
 System scopes are Lib-created owner objects for first-party behavior that is
 not owned by a managed module. They close over explicit owner ids and do not own
 managed module records. System owner ids must be deliberately scoped, such as
-`adamant-lib.overlays.renderer` or `adamant-lib.modpack.<pack>.hud`, so they do
+`adamant-lib.overlays.renderer` or `adamant-lib.mod-marker`, so they do
 not collide with module plugin guids or with other system capabilities.
 
 Module author docs call the returned `AuthorModule` `module`. Contributor docs

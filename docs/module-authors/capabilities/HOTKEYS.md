@@ -145,7 +145,8 @@ The status table is replaced only when its contents change. Unknown ids raise
 ## Reserved keys
 
 - `Ctrl+Alt+F10` is Lib's own developer key: it hides every Lib overlay until
-  pressed again or the game restarts.
+  pressed again or the game restarts. Like module hotkeys, it is ignored while
+  the Hell2Modding overlay is open.
 - Hell2Modding's overlay key is read from `gui_toggle` in
   `Hell2Modding-Hell2Modding-Hotkeys.cfg` in the ReturnOfModding config folder.
   `VK_F1`-`VK_F12` reserve that F-key under every modifier combination

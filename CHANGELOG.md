@@ -8,12 +8,13 @@ All notable changes to this project will be documented in this file.
 
 - overlays: add `module.overlays.createRows` and `overlay.setRows` for rows of text and inline icon segments; an icon segment's `offset` shifts its box to align padded icon frames
 - overlays: add the `topRightStack` region at the victory label's position
-- overlays: developer hotkey `Ctrl+Alt+F10` hides every Lib overlay until pressed again or the game restarts; the key is reserved for Lib
+- overlays: developer hotkey `Ctrl+Alt+F10` hides every Lib overlay until pressed again or the game restarts; it is ignored while the Hell2Modding overlay is open. The key is reserved for Lib: a module hotkey request on it resolves as reserved and never fires
 
 ### Changed
 
 - overlays: Lib shows one mod marker, `Modded · <hash>`, in `topRightStack` where the victory label draws; `<hash>` is the combined fingerprint of every enabled pack (a single pack's own fingerprint when it is the only one), and the line reads just `Modded` for standalone modules alone. It replaces the per-pack hash markers and the fallback `Modded` marker in `middleRightStack`
-- overlays: the victory label repeats the mod marker's line instead of a fixed `Modded`
+- overlays: the victory label repeats the mod marker's line instead of a fixed `Modded`, and shows exactly when the marker would show in play
+- overlays: the victory label, and with it the mod marker, sits 10 px from the top edge (was 28)
 - modpack: `hideHashMarker` leaves the combined hash off only when every enabled pack sets it; a pack that sets it still contributes to the hash
 
 ## [4.5.1] - 2026-11-04

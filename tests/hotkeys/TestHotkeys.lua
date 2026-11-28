@@ -798,11 +798,6 @@ function TestHotkeys:testCtrlAltF10TogglesHidingEveryLibOverlay()
     lu.assertTrue(overlays.areAllHidden())
     press(h, "F10", { "RightCtrl", "RightAlt" })
     lu.assertFalse(overlays.areAllHidden())
-
-    -- Like module hotkeys, nothing fires while the Hell2Modding overlay is open.
-    h.guiState.open = true
-    press(h, "F10", { "LeftCtrl", "LeftAlt" })
-    lu.assertFalse(overlays.areAllHidden())
 end
 
 function TestHotkeys:testModuleRequestOnCtrlAltF10IsReservedForLib()
@@ -817,6 +812,55 @@ function TestHotkeys:testModuleRequestOnCtrlAltF10IsReservedForLib()
     press(h, "F10", { "LeftCtrl", "LeftAlt" })
     lu.assertEquals(calls.count, 0)
     lu.assertTrue(h.imports["core/overlays/00_init.lua"].service.areAllHidden())
+end
+
+function TestHotkeys:testLibKeyIsSkippedWhileHell2ModdingOverlayIsOpen()
+    local h = createHarness()
+    local overlays = h.imports["core/overlays/00_init.lua"].service
+    h.guiState.open = true
+    press(h, "F10", { "LeftCtrl", "LeftAlt" })
+    lu.assertFalse(overlays.areAllHidden())
+    h.guiState.open = false
+    press(h, "F10", { "LeftCtrl", "LeftAlt" })
+    lu.assertTrue(overlays.areAllHidden())
+end
+
+function TestHotkeys:testThrowingLibKeyIsIsolatedAndReported()
+    local h = createHarness()
+    local overlays = h.imports["core/overlays/00_init.lua"].service
+    overlays.setAllHidden = function()
+        error("hide boom")
+    end
+    local calls = counter()
+    createModule(h, { guid = "a-mod", requests = { request("Go", "Go", "Ctrl+Alt+F9", calls.onPress) } })
+
+    local input = h.imgui.input
+    input.pressed = { [KEY_CODES.F10] = true, [KEY_CODES.F9] = true }
+    input.down = { [KEY_CODES.LeftCtrl] = true, [KEY_CODES.LeftAlt] = true }
+    tick(h)
+    input.pressed, input.down = {}, {}
+
+    lu.assertEquals(calls.count, 1)
+    lu.assertEquals(#h.warnings, 1)
+    lu.assertStrContains(h.warnings[1], "hotkeys.on_press_failed")
+    lu.assertStrContains(h.warnings[1], "hide boom")
+    press(h, "F9", { "LeftCtrl", "LeftAlt" })
+    lu.assertEquals(calls.count, 2)
+end
+
+function TestHotkeys:testFailedDispatchAlsoDisablesTheLibKey()
+    local h = createHarness()
+    local overlays = h.imports["core/overlays/00_init.lua"].service
+    local isKeyPressed = h.rom.ImGui.IsKeyPressed
+    h.rom.ImGui.IsKeyPressed = function()
+        error("tick boom")
+    end
+    tick(h)
+    h.rom.ImGui.IsKeyPressed = isKeyPressed
+    lu.assertStrContains(h.warnings[1], "hotkeys.dispatch_failed")
+
+    press(h, "F10", { "LeftCtrl", "LeftAlt" })
+    lu.assertFalse(overlays.areAllHidden())
 end
 
 function TestHotkeys:testOnPressErrorIsReportedOncePerBinding()
